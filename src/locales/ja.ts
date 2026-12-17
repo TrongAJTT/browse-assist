@@ -882,12 +882,15 @@ export const ja: TranslationDict = {
         animSlide: "スライド",
         animNone: "なし",
         behavior: "動作",
+        scrollToPin: "スクロールで固定 & ズーム/パン",
+        scrollToPinDesc:
+          "プレビュー中にホイールを回すとパネルを固定し、ズームやドラッグ移動ができます。外側クリック・Esc・修飾キーの再押しで閉じます。",
         previewImageLinks: "画像リンクをプレビュー",
         previewImageLinksDesc:
           "画像ファイルを指すハイパーリンクにホバーした際もプレビューを表示します。",
         showDimensions: "サイズバッジを表示",
         showDimensionsDesc:
-          "プレビューの隅に元の 幅 × 高さ (px) を表示します。"
+          "プレビューの下部に元の 幅 × 高さ (px) を表示します。"
       }
     }
   }

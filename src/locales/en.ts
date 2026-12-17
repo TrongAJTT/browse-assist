@@ -889,12 +889,15 @@ export const en = {
         animSlide: "Slide",
         animNone: "None",
         behavior: "Behavior",
+        scrollToPin: "Scroll to Pin & Zoom/Pan",
+        scrollToPinDesc:
+          "Scroll while previewing to pin the panel, then zoom and drag to pan. Click outside, press Esc, or press modifier again to close.",
         previewImageLinks: "Preview Image Links",
         previewImageLinksDesc:
           "Show image preview when hovering hyperlinks pointing to image files.",
         showDimensions: "Show Dimensions Badge",
         showDimensionsDesc:
-          "Display natural width × height (px) on the preview corner."
+          "Display natural width × height (px) below the preview panel."
       }
     }
   }

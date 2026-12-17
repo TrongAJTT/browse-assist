@@ -891,12 +891,15 @@ export const es: TranslationDict = {
         animSlide: "Deslizar",
         animNone: "Ninguna",
         behavior: "Comportamiento",
+        scrollToPin: "Desplazar para fijar y hacer zoom/paneo",
+        scrollToPinDesc:
+          "Desplaza la rueda durante la vista previa para fijar el panel; luego haz zoom y arrastra. Haz clic fuera, pulsa Esc o vuelve a pulsar el modificador para cerrar.",
         previewImageLinks: "Previsualizar enlaces de imagen",
         previewImageLinksDesc:
           "Muestra vista previa al pasar el cursor sobre enlaces a archivos de imagen.",
         showDimensions: "Mostrar dimensiones",
         showDimensionsDesc:
-          "Muestra el ancho × alto natural (px) en la esquina de la vista previa."
+          "Muestra el ancho × alto natural (px) debajo de la vista previa."
       }
     }
   }

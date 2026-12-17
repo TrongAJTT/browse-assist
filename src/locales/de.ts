@@ -894,12 +894,15 @@ export const de: TranslationDict = {
         animSlide: "Gleiten",
         animNone: "Keine",
         behavior: "Verhalten",
+        scrollToPin: "Scrollen zum Anheften & Zoomen/Verschieben",
+        scrollToPinDesc:
+          "Während der Vorschau scrollen, um das Fenster anzuheften; danach zoomen und ziehen. Zum Schließen außerhalb klicken, Esc oder Modifikatortaste erneut drücken.",
         previewImageLinks: "Bildlinks in Vorschau anzeigen",
         previewImageLinksDesc:
           "Bildvorschau auch beim Überfahren von Hyperlinks zu Bilddateien anzeigen.",
         showDimensions: "Abmessungs-Badge anzeigen",
         showDimensionsDesc:
-          "Natürliche Breite × Höhe (px) in der Ecke der Vorschau anzeigen."
+          "Natürliche Breite × Höhe (px) unterhalb der Vorschau anzeigen."
       }
     }
   }

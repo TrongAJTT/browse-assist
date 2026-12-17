@@ -829,10 +829,13 @@ export const zh_CN: TranslationDict = {
         animSlide: "滑动",
         animNone: "无",
         behavior: "行为",
+        scrollToPin: "滚动固定并缩放/拖拽",
+        scrollToPinDesc:
+          "预览时滚动鼠标即可固定面板，随后可缩放与拖拽平移。点击面板外、按 Esc 或再次按修饰键即可关闭。",
         previewImageLinks: "预览图片链接",
         previewImageLinksDesc: "悬停指向图片文件的超链接时也显示图片预览。",
         showDimensions: "显示尺寸徽章",
-        showDimensionsDesc: "在预览角落显示原始 宽 × 高 (px)。"
+        showDimensionsDesc: "在预览面板下方显示原始 宽 × 高 (px)。"
       }
     }
   }

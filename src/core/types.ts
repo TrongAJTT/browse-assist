@@ -568,6 +568,7 @@ export interface ImageHoverPreviewConfig {
   previewImageLinks: boolean
   showDimensions: boolean
   maxSizePercent: number
+  enableScrollPin?: boolean
 }
 
 export const DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG: ImageHoverPreviewConfig = {
@@ -576,7 +577,8 @@ export const DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG: ImageHoverPreviewConfig = {
   animation: "zoom",
   previewImageLinks: true,
   showDimensions: true,
-  maxSizePercent: 65
+  maxSizePercent: 65,
+  enableScrollPin: true
 }
 
 export type SupportedLocale =

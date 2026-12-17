@@ -891,12 +891,15 @@ export const fr: TranslationDict = {
         animSlide: "Glissement",
         animNone: "Aucune",
         behavior: "Comportement",
+        scrollToPin: "Défiler pour épingler, zoomer et déplacer",
+        scrollToPinDesc:
+          "Faites défiler pendant l'aperçu pour épingler le panneau, puis zoomez et glissez. Cliquez dehors, appuyez sur Échap ou réappuyez sur le modificateur pour fermer.",
         previewImageLinks: "Prévisualiser les liens d'images",
         previewImageLinksDesc:
           "Affiche l'aperçu au survol des liens pointant vers des fichiers image.",
         showDimensions: "Afficher les dimensions",
         showDimensionsDesc:
-          "Affiche largeur × hauteur d'origine (px) dans un coin de l'aperçu."
+          "Affiche largeur × hauteur d'origine (px) sous l'aperçu."
       }
     }
   }

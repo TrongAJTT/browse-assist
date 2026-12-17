@@ -1,33 +1,92 @@
 /**
  * Image Hover Preview - Content Script Logic
  * Displays a floating Shadow DOM preview card when hovering over thumbnails or image links.
+ * Supports Scroll-to-Pin escalation with cursor-centered zoom and drag-to-pan.
  */
 
 import {
   DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG,
   type ImageHoverPreviewConfig
 } from "~core/types"
+import {
+  registerWheelSubscriber,
+  unregisterWheelSubscriber
+} from "~core/wheelDispatcher"
+import { PreviewCardController } from "./previewCard"
+import {
+  createInitialZoomPanState,
+  MIN_PREVIEW_ZOOM,
+  panByDelta,
+  ZOOM_STEP_FACTOR,
+  zoomAtPoint,
+  type ZoomPanState
+} from "./zoomPan"
+
+const PIN_WHEEL_COOLDOWN_MS = 180
+const IMAGE_EXT_REGEX =
+  /\.(png|jpe?g|webp|gif|avif|svg|bmp|ico)(\?.*)?(#.*)?$/i
 
 let isActive = false
 let currentConfig: ImageHoverPreviewConfig = {
   ...DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG
 }
 
-let hostElement: HTMLDivElement | null = null
-let shadowRoot: ShadowRoot | null = null
-let cardElement: HTMLDivElement | null = null
-let previewImg: HTMLImageElement | null = null
-let dimensionsBadge: HTMLDivElement | null = null
-
 let hoverTimer: number | null = null
 let activeTarget: HTMLElement | null = null
-let activeAnimation: Animation | null = null
+let isCardVisible = false
+let isPinned = false
+let awaitingModifierRelease = false
+let pinCooldownUntil = 0
+
+let zoomPan: ZoomPanState = createInitialZoomPanState()
+let isDragging = false
+let dragLastX = 0
+let dragLastY = 0
+
 let lastPointerTarget: EventTarget | null = null
 let lastPointerX = 0
 let lastPointerY = 0
 
-const IMAGE_EXT_REGEX =
-  /\.(png|jpe?g|webp|gif|avif|svg|bmp|ico)(\?.*)?(#.*)?$/i
+const card = new PreviewCardController({
+  onUnpinClick: () => hidePreview(),
+  onZoomResetClick: () => resetZoom(),
+  onViewportMouseDown: (e) => startDragPan(e),
+  onViewportDblClick: (e) => toggleDoubleClickZoom(e)
+})
+
+function resetZoom(): void {
+  zoomPan = createInitialZoomPanState()
+  isDragging = false
+  card.setDragging(false)
+  card.applyZoomPan(zoomPan)
+}
+
+function startDragPan(e: MouseEvent): void {
+  if (e.button !== 0 || !isPinned || zoomPan.scale <= MIN_PREVIEW_ZOOM) return
+  e.preventDefault()
+  isDragging = true
+  dragLastX = e.clientX
+  dragLastY = e.clientY
+  card.setDragging(true)
+}
+
+function toggleDoubleClickZoom(e: MouseEvent): void {
+  if (!isPinned) return
+  e.preventDefault()
+  if (zoomPan.scale > MIN_PREVIEW_ZOOM + 0.01) {
+    resetZoom()
+    return
+  }
+  const local = card.getViewportLocalCoordinates(e.clientX, e.clientY)
+  zoomPan = zoomAtPoint(
+    zoomPan,
+    2,
+    local.x,
+    local.y,
+    card.getViewportSize()
+  )
+  card.applyZoomPan(zoomPan)
+}
 
 function isModifierSatisfied(e: MouseEvent | KeyboardEvent): boolean {
   switch (currentConfig.triggerModifier) {
@@ -38,6 +97,19 @@ function isModifierSatisfied(e: MouseEvent | KeyboardEvent): boolean {
     case "shift":
     default:
       return e.shiftKey
+  }
+}
+
+function isExactTriggerModifierKeyDown(e: KeyboardEvent): boolean {
+  if (e.metaKey) return false
+  switch (currentConfig.triggerModifier) {
+    case "alt":
+      return e.key === "Alt" && !e.ctrlKey && !e.shiftKey
+    case "ctrl":
+      return e.key === "Control" && !e.altKey && !e.shiftKey
+    case "shift":
+    default:
+      return e.key === "Shift" && !e.ctrlKey && !e.altKey
   }
 }
 
@@ -83,256 +155,26 @@ function resolvePreviewTarget(target: EventTarget | null): {
   return null
 }
 
-function ensureShadowDOM(): void {
-  if (hostElement && document.documentElement.contains(hostElement)) return
-
-  hostElement = document.createElement("div")
-  hostElement.id = "browse-assist-image-preview-host"
-  hostElement.setAttribute("data-browse-assist-internal", "true")
-  hostElement.style.cssText = `
-    position: fixed;
-    inset: 0;
-    pointer-events: none;
-    z-index: 2147483646;
-  `
-  document.documentElement.appendChild(hostElement)
-
-  shadowRoot = hostElement.attachShadow({ mode: "closed" })
-
-  const style = document.createElement("style")
-  style.textContent = `
-    * {
-      box-sizing: border-box;
-      margin: 0;
-      padding: 0;
-    }
-    @keyframes ihp-zoom-in {
-      from {
-        opacity: 0;
-        transform: scale(0.93);
-      }
-      to {
-        opacity: 1;
-        transform: scale(1);
-      }
-    }
-    @keyframes ihp-fade-in {
-      from {
-        opacity: 0;
-      }
-      to {
-        opacity: 1;
-      }
-    }
-    @keyframes ihp-slide-in {
-      from {
-        opacity: 0;
-        transform: translateY(8px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-    .ihp-card {
-      position: fixed;
-      display: none;
-      flex-direction: column;
-      border-radius: 12px;
-      overflow: hidden;
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.18);
-      box-shadow: 0 20px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.25);
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      pointer-events: none;
-    }
-    .ihp-card.ihp-visible {
-      display: flex;
-    }
-    .ihp-card.ihp-visible[data-animation="zoom"] {
-      animation: ihp-zoom-in 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-    .ihp-card.ihp-visible[data-animation="fade"] {
-      animation: ihp-fade-in 0.14s ease-out both;
-    }
-    .ihp-card.ihp-visible[data-animation="slide"] {
-      animation: ihp-slide-in 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
-    }
-    .ihp-card.ihp-visible[data-animation="none"],
-    .ihp-card.ihp-visible[data-animation="morph"] {
-      animation: none;
-    }
-    @media (prefers-reduced-motion: reduce) {
-      .ihp-card.ihp-visible {
-        animation: none !important;
-      }
-    }
-    .ihp-img {
-      display: block;
-      object-fit: contain;
-      background: rgba(0, 0, 0, 0.25);
-    }
-    .ihp-badge {
-      position: absolute;
-      bottom: 8px;
-      right: 8px;
-      padding: 2px 7px;
-      border-radius: 6px;
-      background: rgba(15, 23, 42, 0.85);
-      border: 1px solid rgba(255, 255, 255, 0.15);
-      color: #f8fafc;
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-      font-size: 11px;
-      font-weight: 600;
-    }
-  `
-
-  cardElement = document.createElement("div")
-  cardElement.className = "ihp-card"
-
-  previewImg = document.createElement("img")
-  previewImg.className = "ihp-img"
-  previewImg.alt = ""
-
-  dimensionsBadge = document.createElement("div")
-  dimensionsBadge.className = "ihp-badge"
-
-  cardElement.appendChild(previewImg)
-  cardElement.appendChild(dimensionsBadge)
-
-  shadowRoot.appendChild(style)
-  shadowRoot.appendChild(cardElement)
-}
-
-interface CardRect {
-  left: number
-  top: number
-  width: number
-  height: number
-}
-
-function positionCard(
-  naturalWidth: number,
-  naturalHeight: number
-): CardRect | null {
-  if (!cardElement || !previewImg) return null
-
-  const maxPercent = Math.max(30, Math.min(90, currentConfig.maxSizePercent || 65)) / 100
-  const maxW = Math.floor(window.innerWidth * maxPercent)
-  const maxH = Math.floor(window.innerHeight * maxPercent)
-
-  const scale = Math.min(1, maxW / naturalWidth, maxH / naturalHeight)
-  const displayW = Math.max(80, Math.round(naturalWidth * scale))
-  const displayH = Math.max(80, Math.round(naturalHeight * scale))
-
-  previewImg.style.width = `${displayW}px`
-  previewImg.style.height = `${displayH}px`
-
-  const gap = 16
-  let left = lastPointerX + gap
-  if (left + displayW + 12 > window.innerWidth) {
-    left = Math.max(12, lastPointerX - displayW - gap)
-  }
-
-  let top = lastPointerY - displayH / 2
-  top = Math.max(12, Math.min(window.innerHeight - displayH - 12, top))
-
-  cardElement.style.left = `${left}px`
-  cardElement.style.top = `${top}px`
-
-  return { left, top, width: displayW, height: displayH }
-}
-
-function prefersReducedMotion(): boolean {
-  return (
-    typeof window.matchMedia === "function" &&
-    window.matchMedia("(prefers-reduced-motion: reduce)").matches
-  )
-}
-
-function playMorphAnimation(
-  card: HTMLElement,
-  targetEl: HTMLElement,
-  cardRect: CardRect
-): boolean {
-  if (prefersReducedMotion() || typeof card.animate !== "function") {
-    return false
-  }
-  if (!(targetEl instanceof HTMLImageElement)) {
-    return false
-  }
-
-  const sourceRect = targetEl.getBoundingClientRect()
-  if (sourceRect.width <= 0 || sourceRect.height <= 0) {
-    return false
-  }
-
-  const dx =
-    sourceRect.left +
-    sourceRect.width / 2 -
-    (cardRect.left + cardRect.width / 2)
-  const dy =
-    sourceRect.top +
-    sourceRect.height / 2 -
-    (cardRect.top + cardRect.height / 2)
-  const startScale = Math.max(
-    0.2,
-    Math.min(
-      1,
-      sourceRect.width / cardRect.width,
-      sourceRect.height / cardRect.height
-    )
-  )
-
-  activeAnimation?.cancel()
-  activeAnimation = card.animate(
-    [
-      {
-        opacity: 0.45,
-        transform: `translate(${dx}px, ${dy}px) scale(${startScale})`
-      },
-      {
-        opacity: 1,
-        transform: "translate(0px, 0px) scale(1)"
-      }
-    ],
-    {
-      duration: 200,
-      easing: "cubic-bezier(0.16, 1, 0.3, 1)",
-      fill: "both"
-    }
-  )
-
-  return true
-}
-
 export function hidePreview(): void {
   if (hoverTimer !== null) {
     window.clearTimeout(hoverTimer)
     hoverTimer = null
   }
   activeTarget = null
-  activeAnimation?.cancel()
-  activeAnimation = null
-  if (cardElement) {
-    cardElement.classList.remove("ihp-visible")
-  }
-  if (previewImg) {
-    previewImg.onload = null
-    previewImg.onerror = null
-    previewImg.removeAttribute("src")
-  }
+  isCardVisible = false
+  isPinned = false
+  awaitingModifierRelease = false
+  pinCooldownUntil = 0
+  zoomPan = createInitialZoomPanState()
+  isDragging = false
+  card.hide()
 }
 
 function showPreviewFor(src: string, targetEl: HTMLElement): void {
   if (!isActive) return
-  ensureShadowDOM()
-  if (!cardElement || !previewImg || !dimensionsBadge) return
-
-  const currentImg = previewImg
-  const currentCard = cardElement
-  const currentBadge = dimensionsBadge
+  card.ensureMounted()
+  const currentImg = card.getImageElement()
+  if (!currentImg) return
 
   currentImg.onload = () => {
     if (!isActive || activeTarget !== targetEl) return
@@ -347,24 +189,12 @@ function showPreviewFor(src: string, targetEl: HTMLElement): void {
       }
     }
 
-    const cardRect = positionCard(nw, nh)
-    if (currentConfig.showDimensions) {
-      currentBadge.textContent = `${nw} × ${nh}`
-      currentBadge.style.display = "block"
-    } else {
-      currentBadge.style.display = "none"
-    }
-    const configuredAnimation =
-      currentConfig.animation ?? DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG.animation
-    currentCard.dataset.animation = configuredAnimation
-    currentCard.classList.add("ihp-visible")
-
-    if (
-      configuredAnimation === "morph" &&
-      (!cardRect || !playMorphAnimation(currentCard, targetEl, cardRect))
-    ) {
-      currentCard.dataset.animation = "zoom"
-    }
+    zoomPan = createInitialZoomPanState()
+    isPinned = false
+    card.setPinned(false)
+    card.applyZoomPan(zoomPan)
+    card.show(nw, nh, lastPointerX, lastPointerY, targetEl, currentConfig)
+    isCardVisible = true
   }
 
   currentImg.onerror = () => {
@@ -375,6 +205,7 @@ function showPreviewFor(src: string, targetEl: HTMLElement): void {
 }
 
 function triggerPreviewForTarget(rawTarget: EventTarget | null): void {
+  if (isPinned) return
   const resolved = resolvePreviewTarget(rawTarget)
   if (!resolved) return
   if (activeTarget === resolved.element) return
@@ -401,6 +232,7 @@ function onPointerOver(e: MouseEvent): void {
   lastPointerY = e.clientY
   lastPointerTarget = e.target
 
+  if (isPinned) return
   if (!isModifierSatisfied(e)) return
   triggerPreviewForTarget(e.target)
 }
@@ -409,16 +241,35 @@ function onPointerMove(e: MouseEvent): void {
   lastPointerX = e.clientX
   lastPointerY = e.clientY
   lastPointerTarget = e.target
+
+  if (isDragging && isPinned) {
+    const dx = e.clientX - dragLastX
+    const dy = e.clientY - dragLastY
+    dragLastX = e.clientX
+    dragLastY = e.clientY
+    zoomPan = panByDelta(zoomPan, dx, dy, card.getViewportSize())
+    card.applyZoomPan(zoomPan)
+  }
+}
+
+function onPointerUp(): void {
+  if (!isDragging) return
+  isDragging = false
+  card.setDragging(false)
 }
 
 function onPointerOut(e: MouseEvent): void {
   if (e.target === lastPointerTarget) {
     const related = e.relatedTarget as Node | null
-    if (!related || !(lastPointerTarget instanceof Node) || !lastPointerTarget.contains(related)) {
+    if (
+      !related ||
+      !(lastPointerTarget instanceof Node) ||
+      !lastPointerTarget.contains(related)
+    ) {
       lastPointerTarget = null
     }
   }
-  if (!activeTarget) return
+  if (!activeTarget || isPinned) return
   const related = e.relatedTarget as Node | null
   if (related && activeTarget.contains(related)) return
   if (e.target === activeTarget || activeTarget.contains(e.target as Node)) {
@@ -426,10 +277,77 @@ function onPointerOut(e: MouseEvent): void {
   }
 }
 
+function onGlobalScroll(): void {
+  if (!activeTarget || isPinned) return
+  hidePreview()
+}
+
+function onGlobalMouseDown(e: MouseEvent): void {
+  if (!activeTarget) return
+  if (isPinned) {
+    if (card.isPointInsideCard(e.clientX, e.clientY)) {
+      return
+    }
+    hidePreview()
+    return
+  }
+  hidePreview()
+}
+
+function onWheelDecision(e: WheelEvent): boolean {
+  if (!isActive || !isCardVisible) return false
+
+  // 1. Escalate from Peek to Pinned Mode on first wheel (without zooming on trigger step)
+  if (!isPinned) {
+    if (!(currentConfig.enableScrollPin ?? true)) {
+      return false
+    }
+    isPinned = true
+    awaitingModifierRelease = isModifierSatisfied(e)
+    pinCooldownUntil = Date.now() + PIN_WHEEL_COOLDOWN_MS
+    card.setPinned(true)
+    return true
+  }
+
+  // 2. Absorb momentum immediately after pin trigger
+  if (Date.now() < pinCooldownUntil) {
+    return true
+  }
+
+  // 3. Zoom centered on cursor when scrolling inside preview viewport
+  if (card.isPointInsideViewport(e.clientX, e.clientY)) {
+    const factor = e.deltaY < 0 ? ZOOM_STEP_FACTOR : 1 / ZOOM_STEP_FACTOR
+    const local = card.getViewportLocalCoordinates(e.clientX, e.clientY)
+    zoomPan = zoomAtPoint(
+      zoomPan,
+      zoomPan.scale * factor,
+      local.x,
+      local.y,
+      card.getViewportSize()
+    )
+    card.applyZoomPan(zoomPan)
+    return true
+  }
+
+  return card.isPointInsideCard(e.clientX, e.clientY)
+}
+
 function onKeyDown(e: KeyboardEvent): void {
   if (!isActive) return
   if (e.key === "Escape") {
     hidePreview()
+    return
+  }
+
+  if (isPinned) {
+    if (
+      !e.repeat &&
+      !awaitingModifierRelease &&
+      isExactTriggerModifierKeyDown(e)
+    ) {
+      hidePreview()
+      e.preventDefault()
+    }
     return
   }
 
@@ -447,6 +365,12 @@ function onKeyDown(e: KeyboardEvent): void {
 
 function onKeyUp(e: KeyboardEvent): void {
   if (!isActive || !activeTarget) return
+  if (isPinned) {
+    if (!isModifierSatisfied(e)) {
+      awaitingModifierRelease = false
+    }
+    return
+  }
   if (!isModifierSatisfied(e)) {
     hidePreview()
   }
@@ -456,7 +380,11 @@ export function updateImageHoverPreviewConfig(
   config?: Partial<ImageHoverPreviewConfig>
 ): void {
   if (!config) return
-  currentConfig = { ...currentConfig, ...config }
+  currentConfig = {
+    ...DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG,
+    ...currentConfig,
+    ...config
+  }
 }
 
 export function activate(config?: ImageHoverPreviewConfig): void {
@@ -467,11 +395,30 @@ export function activate(config?: ImageHoverPreviewConfig): void {
   if (isActive || typeof window === "undefined") return
   isActive = true
 
+  registerWheelSubscriber({
+    id: "image-hover-preview",
+    priority: 150,
+    handler: onWheelDecision
+  })
+
   document.addEventListener("mouseover", onPointerOver, true)
-  document.addEventListener("mousemove", onPointerMove, { passive: true, capture: true })
+  document.addEventListener("mousemove", onPointerMove, {
+    passive: true,
+    capture: true
+  })
+  document.addEventListener("mouseup", onPointerUp, {
+    passive: true,
+    capture: true
+  })
   document.addEventListener("mouseout", onPointerOut, true)
-  window.addEventListener("scroll", hidePreview, { passive: true, capture: true })
-  window.addEventListener("mousedown", hidePreview, { passive: true, capture: true })
+  window.addEventListener("scroll", onGlobalScroll, {
+    passive: true,
+    capture: true
+  })
+  window.addEventListener("mousedown", onGlobalMouseDown, {
+    passive: true,
+    capture: true
+  })
   window.addEventListener("keydown", onKeyDown, true)
   window.addEventListener("keyup", onKeyUp, true)
 }
@@ -479,24 +426,18 @@ export function activate(config?: ImageHoverPreviewConfig): void {
 export function deactivate(): void {
   if (!isActive || typeof window === "undefined") return
   isActive = false
-  lastPointerTarget = null
 
-  hidePreview()
-
+  unregisterWheelSubscriber("image-hover-preview")
   document.removeEventListener("mouseover", onPointerOver, true)
   document.removeEventListener("mousemove", onPointerMove, true)
+  document.removeEventListener("mouseup", onPointerUp, true)
   document.removeEventListener("mouseout", onPointerOut, true)
-  window.removeEventListener("scroll", hidePreview, true)
-  window.removeEventListener("mousedown", hidePreview, true)
+  window.removeEventListener("scroll", onGlobalScroll, true)
+  window.removeEventListener("mousedown", onGlobalMouseDown, true)
   window.removeEventListener("keydown", onKeyDown, true)
   window.removeEventListener("keyup", onKeyUp, true)
 
-  if (hostElement && hostElement.parentNode) {
-    hostElement.parentNode.removeChild(hostElement)
-  }
-  hostElement = null
-  shadowRoot = null
-  cardElement = null
-  previewImg = null
-  dimensionsBadge = null
+  hidePreview()
+  card.destroy()
+  lastPointerTarget = null
 }

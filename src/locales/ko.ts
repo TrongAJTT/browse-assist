@@ -871,11 +871,14 @@ export const ko: TranslationDict = {
         animSlide: "슬라이드",
         animNone: "없음",
         behavior: "동작",
+        scrollToPin: "스크롤로 고정 및 확대/이동",
+        scrollToPinDesc:
+          "미리보기 중 휠을 돌리면 패널이 고정되며 확대/축소 및 드래그 이동이 가능합니다. 바깥 클릭, Esc 또는 보조 키 재입력으로 닫습니다.",
         previewImageLinks: "이미지 링크 미리보기",
         previewImageLinksDesc:
           "이미지 파일을 가리키는 하이퍼링크 위에 마우스를 올릴 때도 미리보기를 표시합니다.",
         showDimensions: "크기 배지 표시",
-        showDimensionsDesc: "미리보기 모서리에 원본 너비 × 높이(px)를 표시합니다."
+        showDimensionsDesc: "미리보기 아래쪽에 원본 너비 × 높이(px)를 표시합니다."
       }
     }
   }

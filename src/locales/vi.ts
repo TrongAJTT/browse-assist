@@ -890,12 +890,15 @@ export const vi: TranslationDict = {
         animSlide: "Trượt nhẹ",
         animNone: "Tắt",
         behavior: "Hành vi",
+        scrollToPin: "Cuộn để ghim & Phóng to/Kéo ảnh",
+        scrollToPinDesc:
+          "Cuộn chuột khi đang xem trước để ghim khung ảnh, sau đó cuộn để phóng to và kéo để di chuyển. Nhấp ra ngoài, nhấn Esc hoặc nhấn phím bổ trợ lần nữa để đóng.",
         previewImageLinks: "Xem trước liên kết ảnh",
         previewImageLinksDesc:
           "Hiện ảnh xem trước khi di chuột lên siêu liên kết trỏ tới tệp ảnh.",
         showDimensions: "Hiện nhãn kích thước",
         showDimensionsDesc:
-          "Hiển thị chiều rộng × chiều cao gốc (px) ở góc khung xem trước."
+          "Hiển thị chiều rộng × chiều cao gốc (px) bên dưới khung xem trước."
       }
     }
   }
