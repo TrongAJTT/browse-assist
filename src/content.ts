@@ -16,6 +16,7 @@ import {
   subscribeToSiteRules
 } from "~core/storage"
 import { hasPathWildcardRules, isFeatureBlockedOnUrl } from "~core/siteRules"
+import { createSpaUrlWatcher } from "~core/spaUrlWatcher"
 import {
   DEFAULT_SITE_RULES,
   type FeatureKey,
@@ -83,8 +84,14 @@ export const config: PlasmoCSConfig = {
 
 let latestSettings: FeatureSettings | null = null
 let latestSiteRules: SiteRule[] = DEFAULT_SITE_RULES
-let lastEvaluatedUrl = window.location.href
-let spaWatchTimer: number | null = null
+
+const spaUrlWatcher = createSpaUrlWatcher({
+  onUrlChange: () => {
+    if (latestSettings) {
+      applySettings(latestSettings)
+    }
+  }
+})
 
 function isFeatureAllowed(
   feature: FeatureKey,
@@ -94,22 +101,8 @@ function isFeatureAllowed(
   return !isFeatureBlockedOnUrl(feature, window.location.href, latestSiteRules)
 }
 
-function syncSpaWatcher(): void {
-  const needsTimer = hasPathWildcardRules(latestSiteRules)
-  if (needsTimer && spaWatchTimer === null) {
-    spaWatchTimer = window.setInterval(() => {
-      if (window.location.href !== lastEvaluatedUrl && latestSettings) {
-        applySettings(latestSettings)
-      }
-    }, 1000)
-  } else if (!needsTimer && spaWatchTimer !== null) {
-    window.clearInterval(spaWatchTimer)
-    spaWatchTimer = null
-  }
-}
-
 function applySettings(nextSettings: FeatureSettings): void {
-  lastEvaluatedUrl = window.location.href
+  spaUrlWatcher.syncUrl(window.location.href)
   // If the user explicitly re-enabled a feature in Popup after turning it off,
   // clear its per-tab dismissal so the FAB reappears as expected.
   if (latestSettings) {
@@ -249,7 +242,7 @@ async function init(): Promise<void> {
     ])
     latestSiteRules = initialRules
     applySettings(initialSettings)
-    syncSpaWatcher()
+    spaUrlWatcher.setActive(hasPathWildcardRules(latestSiteRules))
 
     // Watch for live setting updates from popup / options
     subscribeToSettings((updatedSettings) => {
@@ -259,19 +252,11 @@ async function init(): Promise<void> {
     // Watch for live site-rule updates from popup / options
     subscribeToSiteRules((updatedRules) => {
       latestSiteRules = updatedRules
-      syncSpaWatcher()
+      spaUrlWatcher.setActive(hasPathWildcardRules(latestSiteRules))
       if (latestSettings) {
         applySettings(latestSettings)
       }
     })
-
-    const handleUrlChange = () => {
-      if (window.location.href !== lastEvaluatedUrl && latestSettings) {
-        applySettings(latestSettings)
-      }
-    }
-    window.addEventListener("popstate", handleUrlChange)
-    window.addEventListener("hashchange", handleUrlChange)
 
     // Listen for tab-scoped commands (e.g. per-tab Allow Right Click)
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
