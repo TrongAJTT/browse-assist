@@ -6,7 +6,7 @@
 
   ### *The Open-Source "PowerToys" for Web Browsing*
 
-  [![Version](https://img.shields.io/badge/Version-1.2.0-6366f1.svg)](package.json)
+  [![Version](https://img.shields.io/badge/Version-1.3.0-6366f1.svg)](package.json)
   [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
   [![Manifest V3](https://img.shields.io/badge/Manifest-V3-success.svg)](https://developer.chrome.com/docs/extensions/mv3/intro/)
   [![Framework](https://img.shields.io/badge/Framework-Plasmo-purple.svg)](https://docs.plasmo.com/)
