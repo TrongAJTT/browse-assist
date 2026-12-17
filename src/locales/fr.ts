@@ -636,6 +636,9 @@ export const fr: TranslationDict = {
         invertSpeedDesc: "Inverse le sens de la molette pour la vitesse.",
         seekControl: "Contrôle d'avance",
         seekStep: "Palier d'avance (Secondes)",
+        numberKeySeek: "Navigation par touches numériques (0–9)",
+        numberKeySeekDesc:
+          "Appuyez sur 0–9 en regardant une vidéo pour sauter directement à 0%–90% de sa durée.",
         frameStepper: "Image par image",
         frameStepperDesc:
           "Vidéo en pause, la molette avance image par image (~1/30s).",

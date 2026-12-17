@@ -638,6 +638,9 @@ export const de: TranslationDict = {
           "Scrollrichtung beim Anpassen der Wiedergabegeschwindigkeit umkehren.",
         seekControl: "Spulsteuerung",
         seekStep: "Spulschritt (Sekunden)",
+        numberKeySeek: "Zifferntasten-Sprung (0–9)",
+        numberKeySeekDesc:
+          "Drücken Sie 0–9 beim Ansehen eines Videos, um zu 0%–90% der Gesamtdauer zu springen.",
         frameStepper: "Einzelbild-Schaltung",
         frameStepperDesc:
           "Bei pausiertem Video bewegt das Mausrad bildweise (~1/30s).",

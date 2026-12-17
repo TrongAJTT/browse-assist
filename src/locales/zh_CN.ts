@@ -594,6 +594,9 @@ export const zh_CN: TranslationDict = {
         invertSpeedDesc: "调节播放速度时反转滚轮方向。",
         seekControl: "进度快进控制",
         seekStep: "快进步长 (秒)",
+        numberKeySeek: "数字键跳转进度 (0–9)",
+        numberKeySeekDesc:
+          "观看任意视频时按 0–9 键，可快速跳转到总时长的 0%–90% 位置。",
         frameStepper: "逐帧步进",
         frameStepperDesc: "视频暂停时，滚动滚轮可逐帧微调 (~1/30 秒)。",
         invertSeek: "反转快进滚轮",

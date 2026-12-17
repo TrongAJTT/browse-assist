@@ -622,6 +622,9 @@ export const ko: TranslationDict = {
         invertSpeedDesc: "재생 속도 조절 시 휠 스크롤 방향을 반전합니다.",
         seekControl: "탐색 제어",
         seekStep: "탐색 간격 (초)",
+        numberKeySeek: "숫자 키 탐색 (0–9)",
+        numberKeySeekDesc:
+          "동영상 시청 중 0–9 키를 누르면 전체 길이의 0%–90% 지점으로 바로 이동합니다.",
         frameStepper: "프레임 단위 이동",
         frameStepperDesc:
           "동영상이 일시정지된 상태에서 휠을 돌리면 프레임(~1/30초) 단위로 이동합니다.",

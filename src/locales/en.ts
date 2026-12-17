@@ -635,6 +635,9 @@ export const en = {
           "Reverse wheel scroll direction when adjusting playback speed.",
         seekControl: "Seek Control",
         seekStep: "Seek Step (Seconds)",
+        numberKeySeek: "Number Keys Seek (0–9)",
+        numberKeySeekDesc:
+          "Press 0–9 while watching any video to jump to 0%–90% of its duration.",
         frameStepper: "Frame-by-Frame Stepper",
         frameStepperDesc:
           "When video is paused, wheel scrolling steps frame-by-frame (~1/30s).",

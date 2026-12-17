@@ -636,6 +636,9 @@ export const es: TranslationDict = {
           "Invierte la dirección de la rueda al ajustar la velocidad.",
         seekControl: "Control de avance",
         seekStep: "Paso de avance (Segundos)",
+        numberKeySeek: "Salto con teclas numéricas (0–9)",
+        numberKeySeekDesc:
+          "Pulsa 0–9 al ver cualquier video para saltar al 0%–90% de su duración.",
         frameStepper: "Avance fotograma a fotograma",
         frameStepperDesc:
           "Con el video pausado, la rueda avanza fotograma a fotograma (~1/30s).",

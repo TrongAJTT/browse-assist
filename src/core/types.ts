@@ -344,6 +344,7 @@ export interface VideoWheelControlConfig {
   seekStep: number // Seek delta in seconds per wheel step (default: 5)
   enableFrameStep: boolean // Step frame-by-frame (~1/30s) when video is paused
   invertSeekScroll: boolean // Invert seek scroll direction
+  enableNumberSeek?: boolean // Press 0-9 to jump to 0%-90% of video duration
 
   enableHoldToBoost: boolean // Hold 'X' key over video to temporarily boost playback speed
   boostSpeed: number // Boost playback speed multiplier (default: 2.0x)
@@ -371,6 +372,7 @@ export const DEFAULT_VIDEO_WHEEL_CONTROL_CONFIG: VideoWheelControlConfig = {
   seekStep: 5,
   enableFrameStep: true,
   invertSeekScroll: false,
+  enableNumberSeek: true,
 
   enableHoldToBoost: true,
   boostSpeed: 2.0,

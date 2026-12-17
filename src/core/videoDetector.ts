@@ -178,3 +178,109 @@ export function getLastKnownHoveredVideo(): HTMLVideoElement | null {
   }
   return null
 }
+
+export interface FindBestActiveVideoOptions {
+  requireSeekable?: boolean
+}
+
+function isSeekableVideo(video: HTMLVideoElement): boolean {
+  return (
+    Number.isFinite(video.duration) &&
+    video.duration > 0 &&
+    video.readyState >= 1
+  )
+}
+
+function getVisibleViewportArea(video: HTMLVideoElement): number {
+  const rect = video.getBoundingClientRect()
+  const visibleWidth = Math.max(
+    0,
+    Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0)
+  )
+  const visibleHeight = Math.max(
+    0,
+    Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0)
+  )
+  return visibleWidth * visibleHeight
+}
+
+function isEligibleActiveVideo(
+  video: HTMLVideoElement,
+  requireSeekable: boolean
+): boolean {
+  if (!document.contains(video)) return false
+  if (!isVisibleAndValidSize(video, 0, 0)) return false
+  if (requireSeekable && !isSeekableVideo(video)) return false
+  return true
+}
+
+function collectShadowVideos(root: Document | ShadowRoot): HTMLVideoElement[] {
+  const videos = Array.from(root.querySelectorAll("video"))
+  const allElements = root.querySelectorAll("*")
+  for (const el of Array.from(allElements)) {
+    if (el.shadowRoot) {
+      videos.push(...collectShadowVideos(el.shadowRoot))
+    }
+  }
+  return videos
+}
+
+/**
+ * Finds the best active target video on the page for keyboard shortcuts.
+ * Priority: fullscreen video -> focused video -> last hovered video -> largest playing visible video -> largest visible video.
+ */
+export function findBestActiveVideo(
+  options: FindBestActiveVideoOptions = {}
+): HTMLVideoElement | null {
+  const requireSeekable = Boolean(options.requireSeekable)
+
+  // 1. Fullscreen element video
+  const fullscreenEl = document.fullscreenElement
+  if (fullscreenEl) {
+    if (fullscreenEl.tagName.toLowerCase() === "video") {
+      const v = fullscreenEl as HTMLVideoElement
+      if (isEligibleActiveVideo(v, requireSeekable)) return v
+    } else {
+      const fsVideo = fullscreenEl.querySelector("video")
+      if (fsVideo && isEligibleActiveVideo(fsVideo, requireSeekable)) {
+        return fsVideo
+      }
+    }
+  }
+
+  // 2. Focused video or player container
+  let activeEl: Element | null = document.activeElement
+  while (activeEl && activeEl.shadowRoot?.activeElement) {
+    activeEl = activeEl.shadowRoot.activeElement
+  }
+  if (activeEl) {
+    if (activeEl.tagName.toLowerCase() === "video") {
+      const v = activeEl as HTMLVideoElement
+      if (isEligibleActiveVideo(v, requireSeekable)) return v
+    }
+    const container = (activeEl as HTMLElement).closest?.(
+      PLAYER_CONTAINER_SELECTORS
+    )
+    const focusedVideo = container?.querySelector("video")
+    if (focusedVideo && isEligibleActiveVideo(focusedVideo, requireSeekable)) {
+      return focusedVideo
+    }
+  }
+
+  // 3. Last known hovered video (if still connected & visible)
+  const hovered = getLastKnownHoveredVideo()
+  if (hovered && isEligibleActiveVideo(hovered, requireSeekable)) {
+    return hovered
+  }
+
+  // 4 & 5. Playing visible video with largest viewport area, then any visible video
+  const candidates = collectShadowVideos(document).filter((v) =>
+    isEligibleActiveVideo(v, requireSeekable)
+  )
+  if (candidates.length === 0) return null
+
+  const playing = candidates.filter((v) => !v.paused && !v.ended)
+  const pool = playing.length > 0 ? playing : candidates
+  pool.sort((a, b) => getVisibleViewportArea(b) - getVisibleViewportArea(a))
+  return pool[0]
+}

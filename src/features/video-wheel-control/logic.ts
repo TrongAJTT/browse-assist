@@ -7,14 +7,18 @@ import {
 } from "~core/types"
 import {
   clearLastKnownHoveredVideo,
-  findVideoAtCoordinates,
-  getLastKnownHoveredVideo
+  findVideoAtCoordinates
 } from "~core/videoDetector"
 import {
   registerWheelSubscriber,
   unregisterWheelSubscriber
 } from "~core/wheelDispatcher"
 import { captureBestActiveVideoFrame, captureVideoFrame } from "./frameCapture"
+import {
+  activateKeyboardControl,
+  deactivateKeyboardControl,
+  updateKeyboardControlConfig
+} from "./keyboardControl"
 import { destroyOsd, formatTime, showOsd } from "./osd"
 
 let isActive = false
@@ -59,11 +63,6 @@ function findVideoUnderCursor(
     target: event.target
   })
 }
-
-// State for Hold-to-Boost
-let originalPlaybackRate: number | null = null
-let boostedVideo: HTMLVideoElement | null = null
-let isBoostKeyDown = false
 
 /**
  * Finds the best active or largest visible video on the page and captures a PNG frame to clipboard.
@@ -323,63 +322,6 @@ function onClick(event: MouseEvent): void {
   }
 }
 
-function restoreBoost(): void {
-  if (!isBoostKeyDown) return
-  isBoostKeyDown = false
-  if (boostedVideo && document.contains(boostedVideo)) {
-    const restoreRate = originalPlaybackRate || 1.0
-    boostedVideo.playbackRate = restoreRate
-    showOsd(
-      boostedVideo,
-      "speed",
-      `${restoreRate}x`,
-      currentConfig,
-      restoreRate / 4.0
-    )
-  }
-  boostedVideo = null
-  originalPlaybackRate = null
-}
-
-function onKeyDown(event: KeyboardEvent): void {
-  if (!isActive || !currentConfig.enableHoldToBoost || isBoostKeyDown) return
-  if (event.repeat || event.ctrlKey || event.altKey || event.metaKey) return
-  if (event.key.toLowerCase() !== "x") return
-
-  const target = event.target as HTMLElement | null
-  if (
-    target &&
-    (target.tagName === "INPUT" ||
-      target.tagName === "TEXTAREA" ||
-      target.isContentEditable)
-  ) {
-    return
-  }
-
-  const video = getLastKnownHoveredVideo() || document.querySelector("video")
-  if (!video || !document.contains(video)) return
-
-  isBoostKeyDown = true
-  boostedVideo = video
-  originalPlaybackRate = video.playbackRate || 1.0
-
-  const boostRate = currentConfig.boostSpeed || 2.0
-  video.playbackRate = boostRate
-  showOsd(
-    video,
-    "boost",
-    t("features.videoWheelControl.logic.boost", { rate: boostRate }),
-    currentConfig,
-    1
-  )
-}
-
-function onKeyUp(event: KeyboardEvent): void {
-  if (!isActive || !isBoostKeyDown) return
-  if (event.key.toLowerCase() !== "x") return
-  restoreBoost()
-}
-
 /**
  * Hot updates runtime config without listener reattachment.
  */
@@ -387,7 +329,12 @@ export function updateVideoWheelControlConfig(
   config?: Partial<VideoWheelControlConfig>
 ): void {
   if (!config) return
-  currentConfig = { ...currentConfig, ...config }
+  currentConfig = {
+    ...DEFAULT_VIDEO_WHEEL_CONTROL_CONFIG,
+    ...currentConfig,
+    ...config
+  }
+  updateKeyboardControlConfig(currentConfig)
 }
 
 /**
@@ -409,9 +356,7 @@ export function activate(config?: VideoWheelControlConfig): void {
 
   window.addEventListener("mousedown", onMouseDown, { capture: true })
   window.addEventListener("click", onClick, { capture: true })
-  window.addEventListener("keydown", onKeyDown)
-  window.addEventListener("keyup", onKeyUp)
-  window.addEventListener("blur", restoreBoost)
+  activateKeyboardControl(currentConfig)
 }
 
 /**
@@ -424,16 +369,7 @@ export function deactivate(): void {
   unregisterWheelSubscriber("video-wheel-control")
   window.removeEventListener("mousedown", onMouseDown, { capture: true })
   window.removeEventListener("click", onClick, { capture: true })
-  window.removeEventListener("keydown", onKeyDown)
-  window.removeEventListener("keyup", onKeyUp)
-  window.removeEventListener("blur", restoreBoost)
-
-  if (isBoostKeyDown && boostedVideo && originalPlaybackRate !== null) {
-    boostedVideo.playbackRate = originalPlaybackRate
-  }
-  isBoostKeyDown = false
-  boostedVideo = null
-  originalPlaybackRate = null
+  deactivateKeyboardControl()
 
   destroyOsd()
   clearLastKnownHoveredVideo()

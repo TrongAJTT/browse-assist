@@ -635,6 +635,9 @@ export const vi: TranslationDict = {
         invertSpeedDesc: "Đảo ngược hướng cuộn chuột khi chỉnh tốc độ phát.",
         seekControl: "Tua video",
         seekStep: "Bước tua (Giây)",
+        numberKeySeek: "Tua bằng phím số (0–9)",
+        numberKeySeekDesc:
+          "Nhấn phím 0–9 khi xem bất kỳ video nào để nhảy đến phân đoạn 0%–90% thời lượng.",
         frameStepper: "Tua từng khung hình (Frame)",
         frameStepperDesc:
           "Khi video đang tạm dừng, cuộn chuột sẽ tua từng khung hình (~1/30 giây).",

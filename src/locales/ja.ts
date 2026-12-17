@@ -631,6 +631,9 @@ export const ja: TranslationDict = {
         invertSpeedDesc: "再生速度調整時のホイール方向を反転します。",
         seekControl: "シークコントロール",
         seekStep: "シーク間隔 (秒)",
+        numberKeySeek: "数字キーシーク (0–9)",
+        numberKeySeekDesc:
+          "動画再生中に 0–9 キーを押すと、再生時間の 0%–90% の位置へジャンプします。",
         frameStepper: "コマ送りステッパー",
         frameStepperDesc:
           "動画の一時停止中、ホイールで1フレーム (~1/30秒) ずつ移動します。",
