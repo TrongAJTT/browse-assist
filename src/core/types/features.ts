@@ -1,71 +1,4 @@
-/**
- * Feature identifiers supported by Browse Assist.
- */
-export type FeatureKey =
-  | "allowRightClick"
-  | "contextMenuActions"
-  | "superDrag"
-  | "smoothScroll"
-  | "mouseZoom"
-  | "pictureInPicture"
-  | "videoWheelControl"
-  | "quickScroll"
-  | "colorPicker"
-  | "elementToys"
-  | "quickHub"
-  | "imageHoverPreview"
-
-/**
- * Views and sub-settings routes supported inside the extension popup.
- */
-export type ActiveView =
-  | "main"
-  | "context-menu-actions-settings"
-  | "super-drag-settings"
-  | "quick-scroll-settings"
-  | "picture-in-picture-settings"
-  | "video-wheel-control-settings"
-  | "smooth-scroll-settings"
-  | "mouse-zoom-settings"
-  | "color-picker-settings"
-  | "element-toys-settings"
-  | "quick-hub-settings"
-  | "image-hover-preview-settings"
-  | "site-rules"
-  | "preferences"
-  | "about"
-
-/**
- * Maps a feature key to its corresponding sub-settings view in the popup.
- */
-export function getFeatureSettingsView(key: FeatureKey): ActiveView | null {
-  switch (key) {
-    case "contextMenuActions":
-      return "context-menu-actions-settings"
-    case "superDrag":
-      return "super-drag-settings"
-    case "quickScroll":
-      return "quick-scroll-settings"
-    case "smoothScroll":
-      return "smooth-scroll-settings"
-    case "mouseZoom":
-      return "mouse-zoom-settings"
-    case "pictureInPicture":
-      return "picture-in-picture-settings"
-    case "videoWheelControl":
-      return "video-wheel-control-settings"
-    case "colorPicker":
-      return "color-picker-settings"
-    case "elementToys":
-      return "element-toys-settings"
-    case "quickHub":
-      return "quick-hub-settings"
-    case "imageHoverPreview":
-      return "image-hover-preview-settings"
-    default:
-      return null
-  }
-}
+import type { EdgePlacement } from "./common"
 
 export type ContextMenuActionId =
   | "copyLinkText"
@@ -219,65 +152,6 @@ export const DEFAULT_MOUSE_ZOOM_CONFIG: MouseZoomConfig = {
   invertDirection: false,
   smooth: true,
   showToast: true
-}
-
-/**
- * Screen or container boundary edge identifier.
- */
-export type ScreenEdge = "left" | "right" | "top" | "bottom"
-
-/**
- * Universal position along a container's perimeter edge.
- */
-export interface EdgePlacement {
-  edge: ScreenEdge
-  offsetPercent: number // 0 to 100 percentage along the specified edge
-}
-
-/**
- * Safely normalizes legacy position string presets or partial EdgePlacement objects.
- */
-export function normalizeEdgePlacement(
-  raw: unknown,
-  fallback: EdgePlacement
-): EdgePlacement {
-  if (!raw) return fallback
-
-  // Already an EdgePlacement object
-  if (typeof raw === "object" && raw !== null && "edge" in raw) {
-    const p = raw as Partial<EdgePlacement>
-    const validEdges: ScreenEdge[] = ["left", "right", "top", "bottom"]
-    const edge = validEdges.includes(p.edge as ScreenEdge)
-      ? (p.edge as ScreenEdge)
-      : fallback.edge
-    const offset =
-      typeof p.offsetPercent === "number" && !isNaN(p.offsetPercent)
-        ? Math.max(0, Math.min(100, Math.round(p.offsetPercent)))
-        : fallback.offsetPercent
-    return { edge, offsetPercent: offset }
-  }
-
-  // Legacy preset string conversions
-  if (typeof raw === "string") {
-    switch (raw) {
-      case "top-left":
-        return { edge: "left", offsetPercent: 0 }
-      case "center-left":
-        return { edge: "left", offsetPercent: 50 }
-      case "bottom-left":
-        return { edge: "left", offsetPercent: 100 }
-      case "top-right":
-        return { edge: "right", offsetPercent: 0 }
-      case "center-right":
-        return { edge: "right", offsetPercent: 50 }
-      case "bottom-right":
-        return { edge: "right", offsetPercent: 100 }
-      default:
-        return fallback
-    }
-  }
-
-  return fallback
 }
 
 /**
@@ -553,6 +427,34 @@ export const DEFAULT_QUICK_HUB_CONFIG: QuickHubConfig = {
   hiddenActions: [...DEFAULT_QUICK_HUB_HIDDEN_ACTIONS]
 }
 
+/**
+ * Deduplicates and fills in missing Quick Hub actions for consistent in-page menu order.
+ */
+export function normalizeQuickHubActionOrder(
+  order?: QuickHubActionId[]
+): QuickHubActionId[] {
+  const source = order ?? DEFAULT_QUICK_HUB_ACTION_ORDER
+  const deduplicated: QuickHubActionId[] = []
+  const seen = new Set<QuickHubActionId>()
+  for (const id of source) {
+    if (!seen.has(id)) {
+      seen.add(id)
+      deduplicated.push(id)
+    }
+  }
+  const missing = DEFAULT_QUICK_HUB_ACTION_ORDER.filter(
+    (id) => !seen.has(id)
+  )
+  return [...deduplicated, ...missing]
+}
+
+export function normalizeQuickHubHiddenActions(
+  hidden?: QuickHubActionId[]
+): QuickHubActionId[] {
+  if (!hidden) return [...DEFAULT_QUICK_HUB_HIDDEN_ACTIONS]
+  return Array.from(new Set(hidden))
+}
+
 export type ImageHoverPreviewModifier = "shift" | "alt" | "ctrl"
 export type ImageHoverPreviewAnimation =
   | "zoom"
@@ -580,324 +482,3 @@ export const DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG: ImageHoverPreviewConfig = {
   maxSizePercent: 65,
   enableScrollPin: true
 }
-
-export type SupportedLocale =
-  | "en"
-  | "vi"
-  | "de"
-  | "es"
-  | "fr"
-  | "ja"
-  | "ko"
-  | "zh_CN"
-  | "zh_TW"
-
-export type LanguageCode = "auto" | SupportedLocale
-
-/**
- * Appearance theme options: "dark" | "light" | "system".
- */
-export type ThemeMode = "dark" | "light" | "system"
-
-/**
- * Popup display layout mode: "list" (detailed) or "grid" (compact).
- */
-export type ViewMode = "list" | "grid"
-
-/**
- * Settings map tracking the enabled state of each feature and sub-configurations.
- */
-export interface FeatureSettings {
-  theme: ThemeMode
-  language?: LanguageCode
-  viewMode?: ViewMode
-  allowRightClick: boolean
-  contextMenuActions: boolean
-  superDrag: boolean
-  smoothScroll: boolean
-  mouseZoom: boolean
-  pictureInPicture: boolean
-  videoWheelControl: boolean
-  quickScroll: boolean
-  colorPicker: boolean
-  elementToys: boolean
-  quickHub: boolean
-  imageHoverPreview: boolean
-  featureLayout: FeatureLayoutConfig
-  popupNavigation: PopupNavigationConfig
-  contextMenuActionsConfig: ContextMenuActionsConfig
-  superDragConfig: SuperDragConfig
-  smoothScrollConfig: SmoothScrollConfig
-  mouseZoomConfig: MouseZoomConfig
-  pictureInPictureConfig: PictureInPictureConfig
-  videoWheelControlConfig: VideoWheelControlConfig
-  quickScrollConfig: QuickScrollConfig
-  colorPickerConfig: ColorPickerConfig
-  elementToysConfig: ElementToysConfig
-  quickHubConfig: QuickHubConfig
-  imageHoverPreviewConfig: ImageHoverPreviewConfig
-}
-
-/**
- * Feature layout configuration for popup menu customization.
- */
-export interface FeatureLayoutConfig {
-  order: FeatureKey[]
-  hidden: FeatureKey[]
-}
-
-export const DEFAULT_FEATURE_LAYOUT_CONFIG: FeatureLayoutConfig = {
-  order: [
-    "allowRightClick",
-    "superDrag",
-    "contextMenuActions",
-    "quickScroll",
-    "smoothScroll",
-    "pictureInPicture",
-    "videoWheelControl",
-    "mouseZoom",
-    "colorPicker",
-    "elementToys",
-    "quickHub",
-    "imageHoverPreview"
-  ],
-  hidden: []
-}
-
-/**
- * Deduplicates and fills in missing features for consistent menu ordering.
- */
-export function normalizeFeatureOrder(order?: FeatureKey[]): FeatureKey[] {
-  const source = order ?? DEFAULT_FEATURE_LAYOUT_CONFIG.order
-  const deduplicated: FeatureKey[] = []
-  const seen = new Set<FeatureKey>()
-  for (const k of source) {
-    if (!seen.has(k)) {
-      seen.add(k)
-      deduplicated.push(k)
-    }
-  }
-  const missing = DEFAULT_FEATURE_LAYOUT_CONFIG.order.filter(
-    (k) => !seen.has(k)
-  )
-  return [...deduplicated, ...missing]
-}
-
-export function normalizeFeatureHidden(hidden?: FeatureKey[]): FeatureKey[] {
-  if (!hidden) return []
-  return Array.from(new Set(hidden))
-}
-
-/**
- * Deduplicates and fills in missing Quick Hub actions for consistent in-page menu order.
- */
-export function normalizeQuickHubActionOrder(order?: QuickHubActionId[]): QuickHubActionId[] {
-  const source = order ?? DEFAULT_QUICK_HUB_ACTION_ORDER
-  const deduplicated: QuickHubActionId[] = []
-  const seen = new Set<QuickHubActionId>()
-  for (const id of source) {
-    if (!seen.has(id)) {
-      seen.add(id)
-      deduplicated.push(id)
-    }
-  }
-  const missing = DEFAULT_QUICK_HUB_ACTION_ORDER.filter(
-    (id) => !seen.has(id)
-  )
-  return [...deduplicated, ...missing]
-}
-
-export function normalizeQuickHubHiddenActions(hidden?: QuickHubActionId[]): QuickHubActionId[] {
-  if (!hidden) return [...DEFAULT_QUICK_HUB_HIDDEN_ACTIONS]
-  return Array.from(new Set(hidden))
-}
-
-/**
- * Navigation preferences for popup memory.
- */
-export interface PopupNavigationConfig {
-  rememberLastView: boolean
-  sessionTimeoutMinutes: number
-  showSearchAndFilter?: boolean
-}
-
-export const DEFAULT_POPUP_NAVIGATION_CONFIG: PopupNavigationConfig = {
-  rememberLastView: true,
-  sessionTimeoutMinutes: 10,
-  showSearchAndFilter: false
-}
-
-/**
- * Default feature configuration.
- * All features are enabled by default upon installation.
- */
-export const DEFAULT_SETTINGS: FeatureSettings = {
-  theme: "system",
-  language: "auto",
-  viewMode: "list",
-  allowRightClick: true,
-  contextMenuActions: true,
-  superDrag: true,
-  smoothScroll: true,
-  mouseZoom: true,
-  pictureInPicture: true,
-  videoWheelControl: true,
-  quickScroll: true,
-  colorPicker: true,
-  elementToys: true,
-  quickHub: true,
-  imageHoverPreview: true,
-  featureLayout: DEFAULT_FEATURE_LAYOUT_CONFIG,
-  popupNavigation: DEFAULT_POPUP_NAVIGATION_CONFIG,
-  contextMenuActionsConfig: DEFAULT_CONTEXT_MENU_ACTIONS_CONFIG,
-  superDragConfig: DEFAULT_SUPER_DRAG_CONFIG,
-  smoothScrollConfig: {
-    ...SMOOTH_SCROLL_PRESETS.balanced,
-    interceptionMode: "smart"
-  },
-  mouseZoomConfig: DEFAULT_MOUSE_ZOOM_CONFIG,
-  pictureInPictureConfig: DEFAULT_PICTURE_IN_PICTURE_CONFIG,
-  videoWheelControlConfig: DEFAULT_VIDEO_WHEEL_CONTROL_CONFIG,
-  quickScrollConfig: DEFAULT_QUICK_SCROLL_CONFIG,
-  colorPickerConfig: DEFAULT_COLOR_PICKER_CONFIG,
-  elementToysConfig: DEFAULT_ELEMENT_TOYS_CONFIG,
-  quickHubConfig: DEFAULT_QUICK_HUB_CONFIG,
-  imageHoverPreviewConfig: DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG
-}
-
-/**
- * Scope of a per-site exclusion rule:
- * - `"all"`: disables all content-script features on matching URLs
- * - `FeatureKey[]`: disables only the listed features on matching URLs
- */
-export type SiteRuleScope = "all" | FeatureKey[]
-
-export interface SiteRule {
-  id: string
-  /** Domain (e.g. "figma.com") or wildcard URL pattern (e.g. "docs.google.com/spreadsheets/*") */
-  pattern: string
-  enabled: boolean
-  scope: SiteRuleScope
-}
-
-export const DEFAULT_SITE_RULES: SiteRule[] = []
-
-/**
- * Storage keys used across extension contexts.
- */
-export const STORAGE_KEYS = {
-  SETTINGS: "browse_assist_settings",
-  SITE_RULES: "browse_assist_site_rules",
-  COLOR_HISTORY: "browse_assist_color_history",
-  LAST_VIEW: "browse_assist_last_view"
-} as const
-
-/**
- * UI display metadata for each feature.
- */
-export interface FeatureMeta {
-  key: FeatureKey
-  title: string
-  description: string
-  icon: string
-  hasSettings?: boolean
-}
-
-/**
- * Registered list of all features with their presentation metadata.
- */
-export const FEATURES_LIST: FeatureMeta[] = [
-  {
-    key: "allowRightClick",
-    title: "Allow Right Click",
-    description:
-      "Re-enable context menu, selection, and copy on restricted websites.",
-    icon: "🖱️"
-  },
-  {
-    key: "contextMenuActions",
-    title: "Context Menu Actions",
-    description:
-      "Custom right-click menu actions for copying clean, formatted links.",
-    icon: "📋",
-    hasSettings: true
-  },
-  {
-    key: "superDrag",
-    title: "Super Drag",
-    description:
-      "Drag selected text to search or drag hyperlinks to open in new tabs.",
-    icon: "👆",
-    hasSettings: true
-  },
-  {
-    key: "quickScroll",
-    title: "Quick Scroll Buttons",
-    description:
-      "Floating smart buttons to smoothly jump to page top or bottom.",
-    icon: "🧭",
-    hasSettings: true
-  },
-  {
-    key: "pictureInPicture",
-    title: "Universal Picture-in-Picture",
-    description: "Toggle floating video window using customizable shortcut.",
-    icon: "📺",
-    hasSettings: true
-  },
-  {
-    key: "videoWheelControl",
-    title: "Video Wheel Control",
-    description:
-      "Adjust video volume and playback speed smoothly using the mouse wheel.",
-    icon: "🔊",
-    hasSettings: true
-  },
-  {
-    key: "smoothScroll",
-    title: "Smooth Scrolling",
-    description: "Enhanced, fluid page scrolling with interpolated physics.",
-    icon: "📜",
-    hasSettings: true
-  },
-  {
-    key: "mouseZoom",
-    title: "Mouse Pin-to-Zoom",
-    description:
-      "Hold modifier key and scroll mouse wheel to zoom into cursor position.",
-    icon: "🔍",
-    hasSettings: true
-  },
-  {
-    key: "colorPicker",
-    title: "Color Picker",
-    description:
-      "Pick any pixel color from the screen with instant multi-format copy.",
-    icon: "🎨",
-    hasSettings: true
-  },
-  {
-    key: "elementToys",
-    title: "Element Toys",
-    description:
-      "Inspect, zap, edit text, or reposition elements on any web page.",
-    icon: "⚡",
-    hasSettings: true
-  },
-  {
-    key: "quickHub",
-    title: "Quick Hub",
-    description:
-      "On-screen quick utility hub with smart corner hover activation.",
-    icon: "✨",
-    hasSettings: true
-  },
-  {
-    key: "imageHoverPreview",
-    title: "Image Hover Preview",
-    description:
-      "Hover over images or image links to preview them in full size.",
-    icon: "🖼️",
-    hasSettings: true
-  }
-]
