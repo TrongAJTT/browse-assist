@@ -45,7 +45,8 @@ export function findVideoAtCoordinates({
   minHeight = 0
 }: FindVideoOptions): HTMLVideoElement | null {
   const htmlTarget = target instanceof Element ? (target as HTMLElement) : null
-  const hasLightDomVideo = document.getElementsByTagName("video").length > 0
+  const lightVideos = document.getElementsByTagName("video")
+  const hasLightDomVideo = lightVideos.length > 0
 
   // 1. Direct <video> tag (works for both light DOM and open Shadow DOM)
   if (htmlTarget && htmlTarget.tagName.toLowerCase() === "video") {
@@ -69,22 +70,28 @@ export function findVideoAtCoordinates({
 
   // 2 & 3. Child <video> or player container lookup (only meaningful when light DOM has videos)
   if (htmlTarget && hasLightDomVideo) {
-    const directChild = htmlTarget.querySelector("video")
-    if (
-      directChild &&
-      isVideoHitAtPoint(directChild, clientX, clientY, minWidth, minHeight)
-    ) {
+    const directChild = findVideoInRoot(
+      htmlTarget,
+      clientX,
+      clientY,
+      minWidth,
+      minHeight
+    )
+    if (directChild) {
       lastKnownHoveredVideo = directChild
       return directChild
     }
 
     const container = htmlTarget.closest(PLAYER_CONTAINER_SELECTORS)
     if (container) {
-      const video = container.querySelector("video")
-      if (
-        video &&
-        isVideoHitAtPoint(video, clientX, clientY, minWidth, minHeight)
-      ) {
+      const video = findVideoInRoot(
+        container,
+        clientX,
+        clientY,
+        minWidth,
+        minHeight
+      )
+      if (video) {
         lastKnownHoveredVideo = video
         return video
       }
@@ -105,11 +112,14 @@ export function findVideoAtCoordinates({
       }
 
       if (el.shadowRoot) {
-        const shadowVideo = el.shadowRoot.querySelector("video")
-        if (
-          shadowVideo &&
-          isVideoHitAtPoint(shadowVideo, clientX, clientY, minWidth, minHeight)
-        ) {
+        const shadowVideo = findVideoInRoot(
+          el.shadowRoot,
+          clientX,
+          clientY,
+          minWidth,
+          minHeight
+        )
+        if (shadowVideo) {
           lastKnownHoveredVideo = shadowVideo
           return shadowVideo
         }
@@ -120,11 +130,14 @@ export function findVideoAtCoordinates({
         el !== document.documentElement &&
         el !== document.body
       ) {
-        const video = el.querySelector("video")
-        if (
-          video &&
-          isVideoHitAtPoint(video, clientX, clientY, minWidth, minHeight)
-        ) {
+        const video = findVideoInRoot(
+          el,
+          clientX,
+          clientY,
+          minWidth,
+          minHeight
+        )
+        if (video) {
           lastKnownHoveredVideo = video
           return video
         }
@@ -132,7 +145,70 @@ export function findVideoAtCoordinates({
     }
   }
 
+  // 5. Fast light-DOM bounding-rect hit-test fallback
+  // Covers sibling/fixed portal overlays mounted directly under document.body (e.g. TikTok/Reels)
+  // using the live O(1) HTMLCollection without running querySelector on document.body.
+  if (hasLightDomVideo) {
+    const fallbackVideo = findVideoInList(
+      lightVideos,
+      clientX,
+      clientY,
+      minWidth,
+      minHeight
+    )
+    if (fallbackVideo) {
+      lastKnownHoveredVideo = fallbackVideo
+      return fallbackVideo
+    }
+  }
+
   return null
+}
+
+/**
+ * Finds the best matching `<video>` inside an Element or ShadowRoot whose bounds
+ * contain `(clientX, clientY)` (handles multi-video feed containers such as TikTok/Reels).
+ */
+function findVideoInRoot(
+  root: Element | ShadowRoot,
+  clientX: number,
+  clientY: number,
+  minWidth: number,
+  minHeight: number
+): HTMLVideoElement | null {
+  return findVideoInList(
+    root.querySelectorAll("video"),
+    clientX,
+    clientY,
+    minWidth,
+    minHeight
+  )
+}
+
+function findVideoInList(
+  videos: ArrayLike<HTMLVideoElement>,
+  clientX: number,
+  clientY: number,
+  minWidth: number,
+  minHeight: number
+): HTMLVideoElement | null {
+  if (videos.length === 0) return null
+
+  const hits: HTMLVideoElement[] = []
+  for (let i = 0; i < videos.length; i++) {
+    const video = videos[i]
+    if (isVideoHitAtPoint(video, clientX, clientY, minWidth, minHeight)) {
+      hits.push(video)
+    }
+  }
+
+  if (hits.length === 0) return null
+  if (hits.length === 1) return hits[0]
+
+  const playing = hits.filter((v) => !v.paused && !v.ended)
+  const pool = playing.length > 0 ? playing : hits
+  pool.sort((a, b) => getVisibleViewportArea(b) - getVisibleViewportArea(a))
+  return pool[0]
 }
 
 /**
@@ -156,6 +232,20 @@ function isVideoHitAtPoint(
     return false
   }
   return isVisibleAndValidSize(video, minWidth, minHeight, rect)
+}
+
+/**
+ * Some players (e.g. TikTok's canvas-composited player) keep the live `<video>`
+ * at `opacity: 0` directly beneath a `<canvas>` rendering its frames.
+ * Allow `opacity: 0` videos when loaded (`readyState >= 2`) and actively playing,
+ * having playback progress, or paired with a sibling `<canvas>`, while still
+ * rejecting inert hidden preload elements.
+ */
+function isActiveCanvasBackedVideo(video: HTMLVideoElement): boolean {
+  if (video.readyState < 2) return false
+  if (!video.paused && !video.ended) return true
+  if (video.currentTime > 0) return true
+  return Boolean(video.parentElement?.querySelector("canvas"))
 }
 
 /**
@@ -183,11 +273,10 @@ function isVisibleAndValidSize(
   }
 
   const style = window.getComputedStyle(video)
-  if (
-    style.display === "none" ||
-    style.visibility === "hidden" ||
-    style.opacity === "0"
-  ) {
+  if (style.display === "none" || style.visibility === "hidden") {
+    return false
+  }
+  if (style.opacity === "0" && !isActiveCanvasBackedVideo(video)) {
     return false
   }
 
@@ -258,9 +347,25 @@ function collectShadowOnlyVideos(root: Document | ShadowRoot): HTMLVideoElement[
   return videos
 }
 
+function pickBestCandidate(
+  videos: Iterable<HTMLVideoElement>,
+  requireSeekable: boolean
+): HTMLVideoElement | null {
+  const eligible = Array.from(videos).filter((v) =>
+    isEligibleActiveVideo(v, requireSeekable)
+  )
+  if (eligible.length === 0) return null
+  if (eligible.length === 1) return eligible[0]
+
+  const playing = eligible.filter((v) => !v.paused && !v.ended)
+  const pool = playing.length > 0 ? playing : eligible
+  pool.sort((a, b) => getVisibleViewportArea(b) - getVisibleViewportArea(a))
+  return pool[0]
+}
+
 /**
  * Finds the best active target video on the page for keyboard shortcuts.
- * Priority: fullscreen video -> focused video -> last hovered video -> largest playing visible video -> largest visible video.
+ * Priority: fullscreen video -> focused video -> active/last hovered video -> largest playing visible video -> largest visible video.
  */
 export function findBestActiveVideo(
   options: FindBestActiveVideoOptions = {}
@@ -274,14 +379,16 @@ export function findBestActiveVideo(
       const v = fullscreenEl as HTMLVideoElement
       if (isEligibleActiveVideo(v, requireSeekable)) return v
     } else {
-      const fsVideo = fullscreenEl.querySelector("video")
-      if (fsVideo && isEligibleActiveVideo(fsVideo, requireSeekable)) {
-        return fsVideo
-      }
+      const fsVideo = pickBestCandidate(
+        fullscreenEl.querySelectorAll("video"),
+        requireSeekable
+      )
+      if (fsVideo) return fsVideo
     }
   }
 
   // 2. Focused video or player container
+  let pausedFocusedFallback: HTMLVideoElement | null = null
   let activeEl: Element | null = document.activeElement
   while (activeEl && activeEl.shadowRoot?.activeElement) {
     activeEl = activeEl.shadowRoot.activeElement
@@ -289,20 +396,32 @@ export function findBestActiveVideo(
   if (activeEl) {
     if (activeEl.tagName.toLowerCase() === "video") {
       const v = activeEl as HTMLVideoElement
-      if (isEligibleActiveVideo(v, requireSeekable)) return v
-    }
-    const container = (activeEl as HTMLElement).closest?.(
-      PLAYER_CONTAINER_SELECTORS
-    )
-    const focusedVideo = container?.querySelector("video")
-    if (focusedVideo && isEligibleActiveVideo(focusedVideo, requireSeekable)) {
-      return focusedVideo
+      if (isEligibleActiveVideo(v, requireSeekable)) {
+        if (!v.paused && !v.ended) return v
+        pausedFocusedFallback = v
+      }
+    } else {
+      const container = (activeEl as HTMLElement).closest?.(
+        PLAYER_CONTAINER_SELECTORS
+      )
+      if (container) {
+        const focusedVideo = pickBestCandidate(
+          container.querySelectorAll("video"),
+          requireSeekable
+        )
+        if (focusedVideo) {
+          if (!focusedVideo.paused && !focusedVideo.ended) return focusedVideo
+          pausedFocusedFallback = focusedVideo
+        }
+      }
     }
   }
 
-  // 3. Last known hovered video (if still connected & visible)
+  // 3. Last known hovered video if it is still actively playing
   const hovered = getLastKnownHoveredVideo()
-  if (hovered && isEligibleActiveVideo(hovered, requireSeekable)) {
+  const isHoveredEligible =
+    hovered !== null && isEligibleActiveVideo(hovered, requireSeekable)
+  if (isHoveredEligible && !hovered.paused && !hovered.ended) {
     return hovered
   }
 
@@ -319,7 +438,21 @@ export function findBestActiveVideo(
   if (candidates.length === 0) return null
 
   const playing = candidates.filter((v) => !v.paused && !v.ended)
-  const pool = playing.length > 0 ? playing : candidates
-  pool.sort((a, b) => getVisibleViewportArea(b) - getVisibleViewportArea(a))
-  return pool[0]
+  if (playing.length > 0) {
+    playing.sort((a, b) => getVisibleViewportArea(b) - getVisibleViewportArea(a))
+    return playing[0]
+  }
+
+  // No playing videos: prefer paused focused video, then last hovered, else largest visible
+  if (pausedFocusedFallback) {
+    return pausedFocusedFallback
+  }
+  if (isHoveredEligible) {
+    return hovered
+  }
+
+  candidates.sort(
+    (a, b) => getVisibleViewportArea(b) - getVisibleViewportArea(a)
+  )
+  return candidates[0]
 }
