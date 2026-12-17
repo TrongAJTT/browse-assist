@@ -37,6 +37,7 @@ jobs:
         run: |
           pnpm typecheck
           pnpm lint
+          pnpm test
 
       - name: Build Chrome Extension Package
         run: pnpm package:chrome
