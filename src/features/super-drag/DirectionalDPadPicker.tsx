@@ -10,7 +10,7 @@ import type React from "react"
 
 import type { DirectionalActions, SuperDragAction } from "~core/types"
 import { useI18n } from "~core/useI18n"
-import type { DragDirection } from "~features/super-drag/logic"
+import type { DragDirection } from "./types"
 
 export interface DirectionalDPadPickerProps {
   actions: DirectionalActions

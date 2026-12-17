@@ -31,14 +31,56 @@ import {
   type SuperDragConfig
 } from "~core/types"
 import { useI18n } from "~core/useI18n"
+import { t as translate } from "~core/i18n"
 import { DirectionalDPadPicker } from "~features/super-drag/DirectionalDPadPicker"
-import type { DragDirection } from "~features/super-drag/logic"
+import type { DragDirection, DragTargetType } from "./types"
 
 interface SuperDragSettingsViewProps {
   onBack: () => void
 }
 
-type TargetTab = "text" | "link" | "image"
+type TargetTab = DragTargetType
+type TranslationKey = Parameters<typeof translate>[0]
+
+interface TargetPanelMeta {
+  toggleKey: "searchSelectedText" | "openHyperlinks" | "openImages"
+  actionsKey: "textActions" | "linkActions" | "imageActions"
+  titleKey: TranslationKey
+  descriptionKey: TranslationKey
+  disabledKey: TranslationKey
+  renderToggleIcon: () => React.ReactNode
+  renderCenterIcon: () => React.ReactNode
+}
+
+const TARGET_PANEL_CONFIG: Record<TargetTab, TargetPanelMeta> = {
+  text: {
+    toggleKey: "searchSelectedText",
+    actionsKey: "textActions",
+    titleKey: "features.superDrag.settings.searchText",
+    descriptionKey: "features.superDrag.settings.searchTextDesc",
+    disabledKey: "features.superDrag.settings.textDisabled",
+    renderToggleIcon: () => <Search className="w-5 h-5 text-amber-400" />,
+    renderCenterIcon: () => <Type className="w-4 h-4 text-content-muted/40" />
+  },
+  link: {
+    toggleKey: "openHyperlinks",
+    actionsKey: "linkActions",
+    titleKey: "features.superDrag.settings.openLinks",
+    descriptionKey: "features.superDrag.settings.openLinksDesc",
+    disabledKey: "features.superDrag.settings.linksDisabled",
+    renderToggleIcon: () => <ExternalLink className="w-5 h-5 text-emerald-400" />,
+    renderCenterIcon: () => <Link2 className="w-4 h-4 text-content-muted/40" />
+  },
+  image: {
+    toggleKey: "openImages",
+    actionsKey: "imageActions",
+    titleKey: "features.superDrag.settings.dragImages",
+    descriptionKey: "features.superDrag.settings.dragImagesDesc",
+    disabledKey: "features.superDrag.settings.imagesDisabled",
+    renderToggleIcon: () => <ImageIcon className="w-5 h-5 text-amber-400" />,
+    renderCenterIcon: () => <ImageIcon className="w-4 h-4 text-content-muted/40" />
+  }
+}
 
 /**
  * Sub-settings view for Super Drag.
@@ -119,13 +161,16 @@ export const SuperDragSettingsView: React.FC<SuperDragSettingsViewProps> = ({
   const handleToggleOption = (
     key: "searchSelectedText" | "openHyperlinks" | "openImages"
   ) => {
-    setSettings((prev) => ({
-      ...(prev ?? DEFAULT_SETTINGS),
-      superDragConfig: {
-        ...(prev?.superDragConfig ?? DEFAULT_SETTINGS.superDragConfig),
-        [key]: !currentConfig[key]
+    setSettings((prev) => {
+      const prevConfig = prev?.superDragConfig ?? DEFAULT_SETTINGS.superDragConfig
+      return {
+        ...(prev ?? DEFAULT_SETTINGS),
+        superDragConfig: {
+          ...prevConfig,
+          [key]: !prevConfig[key]
+        }
       }
-    }))
+    })
   }
 
   const handleChangeIndicatorStyle = (style: DragIndicatorStyle) => {
@@ -156,19 +201,20 @@ export const SuperDragSettingsView: React.FC<SuperDragSettingsViewProps> = ({
     direction: DragDirection,
     action: SuperDragAction
   ) => {
-    const currentActions =
-      currentConfig[targetKey] ?? DEFAULT_DIRECTIONAL_ACTIONS
-
-    setSettings((prev) => ({
-      ...(prev ?? DEFAULT_SETTINGS),
-      superDragConfig: {
-        ...(prev?.superDragConfig ?? DEFAULT_SETTINGS.superDragConfig),
-        [targetKey]: {
-          ...currentActions,
-          [direction]: action
+    setSettings((prev) => {
+      const prevConfig = prev?.superDragConfig ?? DEFAULT_SETTINGS.superDragConfig
+      const prevActions = prevConfig[targetKey] ?? DEFAULT_DIRECTIONAL_ACTIONS
+      return {
+        ...(prev ?? DEFAULT_SETTINGS),
+        superDragConfig: {
+          ...prevConfig,
+          [targetKey]: {
+            ...prevActions,
+            [direction]: action
+          }
         }
       }
-    }))
+    })
   }
 
   const handleResetTargetActions = (
@@ -209,107 +255,42 @@ export const SuperDragSettingsView: React.FC<SuperDragSettingsViewProps> = ({
 
           {/* Active Target Content */}
           <div className="pt-1">
-            {activeTab === "text" && (
-              <div className="space-y-2">
-                <SettingToggleRow
-                  icon={<Search className="w-5 h-5 text-amber-400" />}
-                  title={t("features.superDrag.settings.searchText")}
-                  description={t("features.superDrag.settings.searchTextDesc")}
-                  enabled={currentConfig.searchSelectedText}
-                  onToggle={() => handleToggleOption("searchSelectedText")}
-                />
-                {currentConfig.searchSelectedText ? (
-                  <div className="mt-2 pt-2 pb-1 pl-3 border-l-2 border-border-subtle ml-2">
-                    <DirectionalDPadPicker
-                      targetType="text"
-                      actions={
-                        currentConfig.textActions ?? DEFAULT_DIRECTIONAL_ACTIONS
-                      }
-                      onChangeAction={(dir, act) =>
-                        handleChangeDirectionAction("textActions", dir, act)
-                      }
-                      onReset={() => handleResetTargetActions("textActions")}
-                      isIncognitoAllowed={isIncognitoAllowed}
-                      centerIcon={
-                        <Type className="w-4 h-4 text-content-muted/40" />
-                      }
-                    />
-                  </div>
-                ) : (
-                  <p className="text-xs text-content-muted py-2 text-center">
-                    {t("features.superDrag.settings.textDisabled")}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {activeTab === "link" && (
-              <div className="space-y-2">
-                <SettingToggleRow
-                  icon={<ExternalLink className="w-5 h-5 text-emerald-400" />}
-                  title={t("features.superDrag.settings.openLinks")}
-                  description={t("features.superDrag.settings.openLinksDesc")}
-                  enabled={currentConfig.openHyperlinks}
-                  onToggle={() => handleToggleOption("openHyperlinks")}
-                />
-                {currentConfig.openHyperlinks ? (
-                  <div className="mt-2 pt-2 pb-1 pl-3 border-l-2 border-border-subtle ml-2">
-                    <DirectionalDPadPicker
-                      targetType="link"
-                      actions={
-                        currentConfig.linkActions ?? DEFAULT_DIRECTIONAL_ACTIONS
-                      }
-                      onChangeAction={(dir, act) =>
-                        handleChangeDirectionAction("linkActions", dir, act)
-                      }
-                      onReset={() => handleResetTargetActions("linkActions")}
-                      isIncognitoAllowed={isIncognitoAllowed}
-                      centerIcon={
-                        <Link2 className="w-4 h-4 text-content-muted/40" />
-                      }
-                    />
-                  </div>
-                ) : (
-                  <p className="text-xs text-content-muted py-2 text-center">
-                    {t("features.superDrag.settings.linksDisabled")}
-                  </p>
-                )}
-              </div>
-            )}
-
-            {activeTab === "image" && (
-              <div className="space-y-2">
-                <SettingToggleRow
-                  icon={<ImageIcon className="w-5 h-5 text-amber-400" />}
-                  title={t("features.superDrag.settings.dragImages")}
-                  description={t("features.superDrag.settings.dragImagesDesc")}
-                  enabled={currentConfig.openImages}
-                  onToggle={() => handleToggleOption("openImages")}
-                />
-                {currentConfig.openImages ? (
-                  <div className="mt-2 pt-2 pb-1 pl-3 border-l-2 border-border-subtle ml-2">
-                    <DirectionalDPadPicker
-                      targetType="image"
-                      actions={
-                        currentConfig.imageActions ?? DEFAULT_DIRECTIONAL_ACTIONS
-                      }
-                      onChangeAction={(dir, act) =>
-                        handleChangeDirectionAction("imageActions", dir, act)
-                      }
-                      onReset={() => handleResetTargetActions("imageActions")}
-                      isIncognitoAllowed={isIncognitoAllowed}
-                      centerIcon={
-                        <ImageIcon className="w-4 h-4 text-content-muted/40" />
-                      }
-                    />
-                  </div>
-                ) : (
-                  <p className="text-xs text-content-muted py-2 text-center">
-                    {t("features.superDrag.settings.imagesDisabled")}
-                  </p>
-                )}
-              </div>
-            )}
+            {(() => {
+              const panel = TARGET_PANEL_CONFIG[activeTab]
+              const isTargetEnabled = currentConfig[panel.toggleKey]
+              return (
+                <div className="space-y-2">
+                  <SettingToggleRow
+                    icon={panel.renderToggleIcon()}
+                    title={t(panel.titleKey)}
+                    description={t(panel.descriptionKey)}
+                    enabled={isTargetEnabled}
+                    onToggle={() => handleToggleOption(panel.toggleKey)}
+                  />
+                  {isTargetEnabled ? (
+                    <div className="mt-2 pt-2 pb-1 pl-3 border-l-2 border-border-subtle ml-2">
+                      <DirectionalDPadPicker
+                        targetType={activeTab}
+                        actions={
+                          currentConfig[panel.actionsKey] ??
+                          DEFAULT_DIRECTIONAL_ACTIONS
+                        }
+                        onChangeAction={(dir, act) =>
+                          handleChangeDirectionAction(panel.actionsKey, dir, act)
+                        }
+                        onReset={() => handleResetTargetActions(panel.actionsKey)}
+                        isIncognitoAllowed={isIncognitoAllowed}
+                        centerIcon={panel.renderCenterIcon()}
+                      />
+                    </div>
+                  ) : (
+                    <p className="text-xs text-content-muted py-2 text-center">
+                      {t(panel.disabledKey)}
+                    </p>
+                  )}
+                </div>
+              )
+            })()}
           </div>
         </div>
 
