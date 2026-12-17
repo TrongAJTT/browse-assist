@@ -4,9 +4,11 @@
  * Supports Scroll-to-Pin escalation with cursor-centered zoom and drag-to-pan.
  */
 
+import { detectPageTheme } from "~core/themeDetect"
 import {
   DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG,
-  type ImageHoverPreviewConfig
+  type ImageHoverPreviewConfig,
+  type ThemeMode
 } from "~core/types"
 import {
   registerWheelSubscriber,
@@ -30,6 +32,7 @@ let isActive = false
 let currentConfig: ImageHoverPreviewConfig = {
   ...DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG
 }
+let extensionTheme: ThemeMode = "system"
 
 let hoverTimer: number | null = null
 let activeTarget: HTMLElement | null = null
@@ -191,6 +194,7 @@ function showPreviewFor(src: string, targetEl: HTMLElement): void {
 
     zoomPan = createInitialZoomPanState()
     isPinned = false
+    card.setTheme(detectPageTheme(extensionTheme))
     card.setPinned(false)
     card.applyZoomPan(zoomPan)
     card.show(nw, nh, lastPointerX, lastPointerY, targetEl, currentConfig)
@@ -377,8 +381,13 @@ function onKeyUp(e: KeyboardEvent): void {
 }
 
 export function updateImageHoverPreviewConfig(
-  config?: Partial<ImageHoverPreviewConfig>
+  config?: Partial<ImageHoverPreviewConfig>,
+  theme?: ThemeMode
 ): void {
+  if (theme) {
+    extensionTheme = theme
+    card.setTheme(detectPageTheme(extensionTheme))
+  }
   if (!config) return
   currentConfig = {
     ...DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG,
@@ -387,10 +396,11 @@ export function updateImageHoverPreviewConfig(
   }
 }
 
-export function activate(config?: ImageHoverPreviewConfig): void {
-  if (config) {
-    updateImageHoverPreviewConfig(config)
-  }
+export function activate(
+  config?: ImageHoverPreviewConfig,
+  theme: ThemeMode = "system"
+): void {
+  updateImageHoverPreviewConfig(config, theme)
 
   if (isActive || typeof window === "undefined") return
   isActive = true

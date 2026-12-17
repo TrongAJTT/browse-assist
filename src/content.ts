@@ -234,7 +234,10 @@ function applySettings(nextSettings: FeatureSettings): void {
       Boolean(nextSettings.imageHoverPreview)
     )
   ) {
-    activateImageHoverPreview(nextSettings.imageHoverPreviewConfig)
+    activateImageHoverPreview(
+      nextSettings.imageHoverPreviewConfig,
+      nextSettings.theme
+    )
   } else {
     deactivateImageHoverPreview()
   }

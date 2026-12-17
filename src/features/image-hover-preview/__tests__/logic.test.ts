@@ -440,12 +440,15 @@ describe("image-hover-preview content logic", () => {
 
     // Re-open with enableScrollPin: false -> wheel should NOT pin
     deactivate()
-    activate({
-      ...DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG,
-      triggerModifier: "shift",
-      delayMs: 0,
-      enableScrollPin: false
-    })
+    activate(
+      {
+        ...DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG,
+        triggerModifier: "shift",
+        delayMs: 0,
+        enableScrollPin: false
+      },
+      "light"
+    )
     thumb.dispatchEvent(
       new MouseEvent("mouseover", {
         bubbles: true,
@@ -454,7 +457,20 @@ describe("image-hover-preview content logic", () => {
         clientY: 40
       })
     )
-    previewImg.onload?.(new Event("load"))
+    const card2 = capturedShadowRoot!.querySelector(".ihp-card") as HTMLElement
+    const previewImg2 = capturedShadowRoot!.querySelector(
+      ".ihp-img"
+    ) as HTMLImageElement
+    Object.defineProperty(previewImg2, "naturalWidth", {
+      value: 800,
+      configurable: true
+    })
+    Object.defineProperty(previewImg2, "naturalHeight", {
+      value: 600,
+      configurable: true
+    })
+    previewImg2.onload?.(new Event("load"))
+    expect(card2.dataset.theme).toBe("light")
     const unpinnedWheel = new WheelEvent("wheel", {
       deltaY: -100,
       shiftKey: true,
@@ -463,6 +479,6 @@ describe("image-hover-preview content logic", () => {
     })
     window.dispatchEvent(unpinnedWheel)
     expect(unpinnedWheel.defaultPrevented).toBe(false)
-    expect(card.classList.contains("ihp-pinned")).toBe(false)
+    expect(card2.classList.contains("ihp-pinned")).toBe(false)
   })
 })
