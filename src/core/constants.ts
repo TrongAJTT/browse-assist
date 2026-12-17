@@ -42,6 +42,63 @@ export const DONATE_OPTIONS: DonateOption[] = [
   }
 ]
 
+export interface PermissionInfo {
+  key: "storage" | "activeTab" | "contextMenus" | "clipboardWrite" | "search"
+  name: string
+  description: string
+}
+
+export const PERMISSION_CATALOG: readonly PermissionInfo[] = [
+  {
+    key: "storage",
+    name: "Storage",
+    description: "Persist custom settings and features preferences locally."
+  },
+  {
+    key: "activeTab",
+    name: "Active Tab",
+    description:
+      "Read the active tab's hostname only when opening Popup or Site Rules to apply per-site exclusions."
+  },
+  {
+    key: "contextMenus",
+    name: "Context Menus",
+    description: "Provide quick actions on right-click like clean link copy."
+  },
+  {
+    key: "clipboardWrite",
+    name: "Clipboard",
+    description: "Copy picked color codes and markdown formatted links."
+  },
+  {
+    key: "search",
+    name: "Search",
+    description:
+      "Search selected text with default search engine on Super Drag."
+  }
+]
+
+/**
+ * Resolves the user-facing permission list for the active build target
+ * directly from `package.json` manifest permissions so AboutView stays
+ * aligned with browser-specific manifest overrides (e.g. Firefox omitting `activeTab`).
+ */
+export function getDeclaredPermissions(
+  target: string | undefined = process.env.PLASMO_TARGET
+): PermissionInfo[] {
+  const manifest = packageJson.manifest as {
+    permissions?: string[]
+    overrides?: { firefox?: { permissions?: string[] } }
+  }
+  const declaredKeys = new Set(
+    target?.startsWith("firefox")
+      ? (manifest.overrides?.firefox?.permissions ?? manifest.permissions ?? [])
+      : (manifest.permissions ?? [])
+  )
+
+  return PERMISSION_CATALOG.filter((perm) => declaredKeys.has(perm.key))
+}
+
 export const APP_INFO = {
   name: "Browse Assist",
   version: packageJson.version,
@@ -103,35 +160,7 @@ export const APP_INFO = {
       url: "https://github.com/lukeed/rosetta"
     }
   ],
-  permissions: [
-    {
-      key: "storage",
-      name: "Storage",
-      description: "Persist custom settings and features preferences locally."
-    },
-    {
-      key: "activeTab",
-      name: "Active Tab",
-      description:
-        "Read the active tab's hostname only when opening Popup or Site Rules to apply per-site exclusions."
-    },
-    {
-      key: "contextMenus",
-      name: "Context Menus",
-      description: "Provide quick actions on right-click like clean link copy."
-    },
-    {
-      key: "clipboardWrite",
-      name: "Clipboard",
-      description: "Copy picked color codes and markdown formatted links."
-    },
-    {
-      key: "search",
-      name: "Search",
-      description:
-        "Search selected text with default search engine on Super Drag."
-    }
-  ]
+  permissions: getDeclaredPermissions()
 }
 
 /**
