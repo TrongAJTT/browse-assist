@@ -10,7 +10,7 @@ export const PAN_MIN_RANGE_PX = 40
 export const PAN_MAX_RANGE_PX = 160
 export const PAN_VIEWPORT_MARGIN_PX = 12
 export const PAN_MIN_SPEED_PX_PER_SEC = 140
-export const PAN_MAX_SPEED_PX_PER_SEC = 4800
+export const PAN_MAX_SPEED_PX_PER_SEC = 9000
 export const PAN_COAST_DECAY_RATE = 7.5
 export const PAN_STOP_VELOCITY_PX_PER_SEC = 18
 
@@ -70,7 +70,7 @@ export function computePanSample(
   const range = direction < 0 ? metrics.upRange : metrics.downRange
   const effectiveRange = Math.max(1, range - PAN_DEADZONE_PX)
   const normalized = clamp((absDelta - PAN_DEADZONE_PX) / effectiveRange, 0, 1)
-  const curved = 0.12 * normalized + 0.88 * Math.pow(normalized, 2.1)
+  const curved = 0.08 * normalized + 0.92 * Math.pow(normalized, 2.4)
   const speed =
     PAN_MIN_SPEED_PX_PER_SEC +
     (PAN_MAX_SPEED_PX_PER_SEC - PAN_MIN_SPEED_PX_PER_SEC) * curved
