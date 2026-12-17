@@ -45,7 +45,7 @@ export function StorageDangerZone({ onClearAllData }: StorageDangerZoneProps) {
 
   return (
     <>
-      <section className="mt-10 p-6 rounded-2xl bg-rose-500/5 border border-rose-500/20">
+      <section className="mt-10 p-6 rounded-2xl bg-status-danger-subtle/30 border border-status-danger-border">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -62,23 +62,23 @@ export function StorageDangerZone({ onClearAllData }: StorageDangerZoneProps) {
             <button
               type="button"
               onClick={() => setShowConfirmModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-rose-500 bg-rose-500/10 hover:bg-rose-500/20 active:bg-rose-500/30 border border-rose-500/30 hover:border-rose-500/50 rounded-xl transition-all shadow-sm">
-              <Trash2 className="w-3.5 h-3.5 text-rose-500" />
+              className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-status-danger bg-status-danger-subtle hover:bg-status-danger-subtle/80 active:bg-status-danger-subtle border border-status-danger-border hover:border-status-danger rounded-xl transition-all shadow-sm">
+              <Trash2 className="w-3.5 h-3.5 text-status-danger" />
               <span>{t("options.storage.clearAll")}</span>
             </button>
           </div>
         </div>
 
         {showSuccessBanner && (
-          <div className="mt-4 flex items-center justify-between p-3.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-500 text-xs animate-in fade-in duration-150">
+          <div className="mt-4 flex items-center justify-between p-3.5 rounded-xl bg-status-success-subtle border border-status-success-border text-status-success text-xs animate-in fade-in duration-150">
             <div className="flex items-center gap-2">
-              <Check className="w-4 h-4 text-emerald-500 shrink-0" />
+              <Check className="w-4 h-4 text-status-success shrink-0" />
               <span>{t("options.storage.cleared")}</span>
             </div>
             <button
               type="button"
               onClick={() => setShowSuccessBanner(false)}
-              className="p-1 hover:bg-emerald-500/20 rounded-lg text-emerald-500 transition-colors">
+              className="p-1 hover:bg-status-success-subtle rounded-lg text-status-success transition-colors">
               <X className="w-3.5 h-3.5" />
             </button>
           </div>
@@ -87,13 +87,13 @@ export function StorageDangerZone({ onClearAllData }: StorageDangerZoneProps) {
 
       {showConfirmModal && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-app-backdrop backdrop-blur-sm animate-in fade-in duration-150"
           onClick={() => !isClearing && setShowConfirmModal(false)}>
           <div
             className="w-full max-w-md rounded-2xl bg-app-elevated border border-border-subtle shadow-2xl p-6 space-y-4 animate-in zoom-in-95 duration-150 select-text"
             onClick={(e) => e.stopPropagation()}>
             <div className="flex items-start gap-3.5">
-              <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/30 text-rose-500 shrink-0 mt-0.5">
+              <div className="p-2.5 rounded-xl bg-status-danger-subtle border border-status-danger-border text-status-danger shrink-0 mt-0.5">
                 <AlertTriangle className="w-5 h-5" />
               </div>
               <div>
@@ -118,7 +118,7 @@ export function StorageDangerZone({ onClearAllData }: StorageDangerZoneProps) {
               </ul>
             </div>
 
-            <div className="text-xs text-amber-500 font-medium">
+            <div className="text-xs text-status-warning font-medium">
               {t("options.modal.warning")}
             </div>
 
@@ -134,7 +134,7 @@ export function StorageDangerZone({ onClearAllData }: StorageDangerZoneProps) {
                 type="button"
                 disabled={isClearing}
                 onClick={handleConfirmClear}
-                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-rose-600 hover:bg-rose-500 active:bg-rose-700 rounded-xl transition-all shadow-md shadow-rose-900/30 disabled:opacity-50">
+                className="flex items-center gap-1.5 px-4 py-2 text-xs font-semibold text-white bg-status-danger-hover hover:opacity-90 active:scale-[0.98] rounded-xl transition-all shadow-md disabled:opacity-50">
                 {isClearing ? (
                   <span>{t("options.modal.clearing")}</span>
                 ) : (

@@ -19,7 +19,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack }) => {
       <div className="flex flex-col space-y-4 text-content-secondary">
         {/* Header summary */}
         <div className="flex items-center gap-3">
-          <AppIcon className="w-12 h-12 rounded-xl object-contain shadow-md shadow-accent-glow ring-1 ring-white/10 shrink-0" />
+          <AppIcon className="w-12 h-12 rounded-xl object-contain shadow-md shadow-accent-glow ring-1 ring-border-subtle shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-bold text-content-primary tracking-tight">

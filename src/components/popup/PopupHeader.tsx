@@ -28,7 +28,7 @@ function getDonateIcon(iconName: string) {
     case "coffee":
       return <Coffee className="w-3.5 h-3.5 text-amber-400" />
     case "github":
-      return <GitBranch className="w-3.5 h-3.5 text-slate-200" />
+      return <GitBranch className="w-3.5 h-3.5 text-content-secondary" />
     case "qr":
       return <QrCode className="w-3.5 h-3.5 text-emerald-400" />
     default:
@@ -96,7 +96,7 @@ export function PopupHeader({
           {(isSiteFullyPaused || blockedFeaturesCount > 0) && (
             <span
               className={`absolute top-1 right-1 w-1.5 h-1.5 rounded-full ${
-                isSiteFullyPaused ? "bg-rose-400" : "bg-amber-400"
+                isSiteFullyPaused ? "bg-status-danger" : "bg-status-warning"
               }`}
             />
           )}
@@ -136,8 +136,8 @@ export function PopupHeader({
             onClick={() => setIsDonateOpen((prev) => !prev)}
             className={`p-1.5 rounded-lg transition-all focus:outline-none ${
               isDonateOpen
-                ? "bg-rose-500/20 text-rose-400 ring-1 ring-rose-500/40"
-                : "text-content-muted hover:text-rose-400 hover:bg-app-surface active:scale-95"
+                ? "bg-status-danger-subtle text-status-danger ring-1 ring-status-danger-border"
+                : "text-content-muted hover:text-status-danger hover:bg-app-surface active:scale-95"
             }`}>
             <Heart className="w-4 h-4 fill-current/20" />
           </button>

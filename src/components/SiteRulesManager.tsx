@@ -221,7 +221,7 @@ export const SiteRulesManager: React.FC<SiteRulesManagerProps> = ({
   const renderScopeSummary = (scope: SiteRuleScope) => {
     if (scope === "all") {
       return (
-        <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded text-[10px] font-semibold bg-rose-500/15 text-rose-400 border border-rose-500/25">
+        <span className="badge-danger">
           <ShieldOff className="w-2.5 h-2.5" />
           {t("siteRules.scopeAll")}
         </span>
@@ -328,7 +328,7 @@ export const SiteRulesManager: React.FC<SiteRulesManagerProps> = ({
                       }
                       className={`inline-flex items-center gap-1.5 px-2 py-1 rounded-lg text-[10.5px] font-medium border transition-all disabled:opacity-50 min-w-0 ${
                         isBlocked
-                          ? "bg-rose-500/15 border-rose-500/35 text-rose-400 line-through"
+                          ? "bg-status-danger-subtle border-status-danger-border text-status-danger line-through"
                           : "bg-app-elevated border-border-subtle text-content-secondary hover:text-content-primary hover:border-accent/40"
                       }`}>
                       <IconComp className="w-3 h-3 shrink-0" />
@@ -457,7 +457,7 @@ export const SiteRulesManager: React.FC<SiteRulesManagerProps> = ({
                           )
                         }
                         title={t("siteRules.deleteTip")}
-                        className="p-1 rounded-md text-content-muted hover:text-rose-400 hover:bg-rose-500/10 transition-colors">
+                        className="p-1 rounded-md text-content-muted hover:text-status-danger hover:bg-status-danger-subtle transition-colors">
                         <Trash2 className="w-3.5 h-3.5" />
                       </button>
                       <Switch
@@ -484,7 +484,7 @@ export const SiteRulesManager: React.FC<SiteRulesManagerProps> = ({
       {/* Add / Edit Rule Modal */}
       {isRuleModalOpen && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150"
+          className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-app-backdrop backdrop-blur-sm animate-in fade-in duration-150"
           onClick={closeRuleModal}>
           <form
             onSubmit={handleSaveRule}
@@ -568,9 +568,9 @@ export const SiteRulesManager: React.FC<SiteRulesManagerProps> = ({
                       }
                       className={`flex items-center gap-1.5 px-2 py-1.5 rounded-lg text-[11px] font-medium border text-left transition-all ${
                         isAllMode
-                          ? "bg-rose-500/15 border-rose-500/35 text-rose-400 line-through opacity-70 cursor-not-allowed"
+                          ? "bg-status-danger-subtle border-status-danger-border text-status-danger line-through opacity-70 cursor-not-allowed"
                           : isExcluded
-                            ? "bg-rose-500/15 border-rose-500/35 text-rose-400 line-through"
+                            ? "bg-status-danger-subtle border-status-danger-border text-status-danger line-through"
                             : "bg-app-surface border-border-subtle text-content-secondary hover:text-content-primary hover:border-accent/40"
                       }`}>
                       <IconComp className="w-3.5 h-3.5 shrink-0" />
@@ -582,7 +582,7 @@ export const SiteRulesManager: React.FC<SiteRulesManagerProps> = ({
             </div>
 
             {formError && (
-              <p className="text-[11px] text-rose-400 font-medium">
+              <p className="text-[11px] text-status-danger font-medium">
                 {formError}
               </p>
             )}

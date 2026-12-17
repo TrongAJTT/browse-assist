@@ -65,7 +65,7 @@ export function SegmentedTabs<T extends string = string>({
                 className={`w-1.5 h-1.5 rounded-full shrink-0 ${
                   isSelected
                     ? "bg-white/70"
-                    : "bg-amber-400/80 ring-1 ring-amber-400/30"
+                    : "bg-status-warning opacity-90"
                 }`}
                 title={t("common.disabled")}
               />

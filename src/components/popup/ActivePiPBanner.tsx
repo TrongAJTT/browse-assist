@@ -40,7 +40,7 @@ export function ActivePiPBanner({
           type="button"
           onClick={onClosePiP}
           title={t("popup.tooltips.exitPipWindow")}
-          className="flex items-center gap-1.5 text-[11px] font-semibold text-content-secondary bg-app-elevated border border-border-subtle px-2.5 py-1 rounded-lg transition-all duration-150 hover:bg-rose-500 hover:text-white hover:border-rose-500 hover:shadow-md hover:shadow-rose-500/25 hover:scale-[1.02] active:scale-95 focus:outline-none focus:ring-2 focus:ring-rose-500/50">
+          className="flex items-center gap-1.5 text-[11px] font-semibold text-content-secondary bg-app-elevated border border-border-subtle px-2.5 py-1 rounded-lg transition-all duration-150 hover:bg-status-danger-hover hover:text-white hover:border-status-danger hover:shadow-md hover:scale-[1.02] active:scale-95 focus:outline-none focus:ring-2 focus:ring-status-danger-border">
           <X className="w-3.5 h-3.5 stroke-[2.5]" />
           <span>{t("popup.pipExit")}</span>
         </button>

@@ -286,25 +286,25 @@ export const ElementToysSettingsView: React.FC<
                 )}
               </li>
               <li>
-                <span className="text-red-400 font-semibold">
+                <span className="text-status-danger font-semibold">
                   {t("features.elementToys.settings.modes.zap")}
                 </span>
                 : {t("features.elementToys.settings.tipZapDesc")}
               </li>
               <li>
-                <span className="text-sky-400 font-semibold">
+                <span className="text-status-info font-semibold">
                   {t("features.elementToys.settings.modes.edit")}
                 </span>
                 : {t("features.elementToys.settings.tipEditDesc")}
               </li>
               <li>
-                <span className="text-emerald-400 font-semibold">
+                <span className="text-status-success font-semibold">
                   {t("features.elementToys.settings.modes.move")}
                 </span>
                 : {t("features.elementToys.settings.tipMoveDesc")}
               </li>
               <li>
-                <span className="text-amber-400 font-semibold">
+                <span className="text-status-warning font-semibold">
                   {t("features.elementToys.settings.modes.hide")}
                 </span>
                 : {t("features.elementToys.settings.tipHideDesc")}

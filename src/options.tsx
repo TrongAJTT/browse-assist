@@ -105,7 +105,7 @@ function OptionsPage() {
         {/* Header */}
         <header className="flex flex-col md:flex-row md:items-center justify-between pb-6 border-b border-border-divider gap-4">
           <div className="flex items-center gap-3.5">
-            <AppIcon className="w-12 h-12 rounded-2xl object-contain shadow-xl shadow-indigo-500/20 ring-1 ring-white/20 shrink-0" />
+            <AppIcon className="w-12 h-12 rounded-2xl object-contain shadow-xl shadow-accent-glow ring-1 ring-border-subtle shrink-0" />
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-content-primary">
                 {t("options.title")}
@@ -131,7 +131,7 @@ function OptionsPage() {
               onClick={() => openExtensionPopup("preferences")}
               title={t("options.preferencesTip")}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-content-secondary bg-app-surface hover:bg-app-surface-hover hover:text-content-primary border border-border-subtle rounded-xl transition-all shadow-sm cursor-pointer">
-              <Sliders className="w-3.5 h-3.5 text-indigo-400" />
+              <Sliders className="w-3.5 h-3.5 text-accent" />
               <span>{t("options.preferences")}</span>
             </button>
 
@@ -140,7 +140,7 @@ function OptionsPage() {
               onClick={() => openExtensionPopup("about")}
               title={t("options.aboutTip")}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold text-content-secondary bg-app-surface hover:bg-app-surface-hover hover:text-content-primary border border-border-subtle rounded-xl transition-all shadow-sm cursor-pointer">
-              <Info className="w-3.5 h-3.5 text-sky-400" />
+              <Info className="w-3.5 h-3.5 text-status-info" />
               <span>{t("options.about")}</span>
             </button>
           </div>
