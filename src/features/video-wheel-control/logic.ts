@@ -78,9 +78,6 @@ export async function captureActiveVideoFrame(): Promise<boolean> {
 function onWheelDecision(event: WheelEvent): boolean {
   if (!isActive) return false
 
-  const video = findVideoUnderCursor(event)
-  if (!video) return false
-
   const isSeekMatch =
     currentConfig.enableSeek &&
     isModifierActive(currentConfig.seekModifier, event)
@@ -90,6 +87,13 @@ function onWheelDecision(event: WheelEvent): boolean {
   const isVolumeMatch =
     currentConfig.enableVolume &&
     isModifierActive(currentConfig.volumeModifier, event)
+
+  if (!isSeekMatch && !isSpeedMatch && !isVolumeMatch) {
+    return false
+  }
+
+  const video = findVideoUnderCursor(event)
+  if (!video) return false
 
   // 1. Seek / Frame-by-Frame Control
   if (isSeekMatch) {

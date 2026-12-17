@@ -57,6 +57,10 @@ let isMenuOpen = false
 let hideTimeout: number | null = null
 let themeObserver: MutationObserver | null = null
 let detectedTheme: "dark" | "light" = "dark"
+let isPointerListenerAttached = false
+let mouseMoveRafId: number | null = null
+let latestPointerCoords: { x: number; y: number } | null = null
+let cachedTriggerCenter: { x: number; y: number } | null = null
 const PROXIMITY_RADIUS = 80 // px distance from corner to reveal
 
 function renderMenuContent(): void {
@@ -101,10 +105,26 @@ export function toggleQuickHubMenu(): void {
   }
 }
 
-/**
- * Checks proximity between mouse coordinate and floating trigger button.
- */
-function handleMouseMove(e: MouseEvent): void {
+function invalidateTriggerCenterCache(): void {
+  cachedTriggerCenter = null
+}
+
+function getTriggerCenter(): { x: number; y: number } | null {
+  if (!triggerBtn) return null
+  if (!cachedTriggerCenter) {
+    const rect = triggerBtn.getBoundingClientRect()
+    if (rect.width === 0 && rect.height === 0) {
+      return null
+    }
+    cachedTriggerCenter = {
+      x: rect.left + rect.width / 2,
+      y: rect.top + rect.height / 2
+    }
+  }
+  return cachedTriggerCenter
+}
+
+function evaluateProximity(clientX: number, clientY: number): void {
   if (
     !currentConfig.hoverToReveal ||
     isMenuOpen ||
@@ -115,11 +135,10 @@ function handleMouseMove(e: MouseEvent): void {
     return
   }
 
-  const rect = triggerBtn.getBoundingClientRect()
-  const btnCenterX = rect.left + rect.width / 2
-  const btnCenterY = rect.top + rect.height / 2
+  const center = getTriggerCenter()
+  if (!center) return
 
-  const dist = Math.hypot(btnCenterX - e.clientX, btnCenterY - e.clientY)
+  const dist = Math.hypot(center.x - clientX, center.y - clientY)
 
   if (dist <= PROXIMITY_RADIUS) {
     if (hideTimeout) {
@@ -138,6 +157,54 @@ function handleMouseMove(e: MouseEvent): void {
         hideTimeout = null
       }, 450)
     }
+  }
+}
+
+/**
+ * Checks proximity between mouse coordinate and floating trigger button (throttled via rAF).
+ */
+function handleMouseMove(e: MouseEvent): void {
+  if (
+    !currentConfig.hoverToReveal ||
+    isMenuOpen ||
+    isFabContextMenuOpen() ||
+    isFabRepositioning() ||
+    !triggerBtn
+  ) {
+    return
+  }
+
+  latestPointerCoords = { x: e.clientX, y: e.clientY }
+  if (mouseMoveRafId !== null) return
+
+  mouseMoveRafId = requestAnimationFrame(() => {
+    mouseMoveRafId = null
+    const coords = latestPointerCoords
+    latestPointerCoords = null
+    if (coords) {
+      evaluateProximity(coords.x, coords.y)
+    }
+  })
+}
+
+function syncPointerMoveListener(): void {
+  if (typeof window === "undefined") return
+  const shouldListen = isActive && Boolean(currentConfig.hoverToReveal)
+  if (shouldListen && !isPointerListenerAttached) {
+    window.addEventListener("pointermove", handleMouseMove, { passive: true })
+    window.addEventListener("resize", invalidateTriggerCenterCache, {
+      passive: true
+    })
+    isPointerListenerAttached = true
+  } else if (!shouldListen && isPointerListenerAttached) {
+    window.removeEventListener("pointermove", handleMouseMove)
+    window.removeEventListener("resize", invalidateTriggerCenterCache)
+    isPointerListenerAttached = false
+    if (mouseMoveRafId !== null) {
+      cancelAnimationFrame(mouseMoveRafId)
+      mouseMoveRafId = null
+    }
+    latestPointerCoords = null
   }
 }
 
@@ -301,12 +368,22 @@ function createDOM(): void {
   shadowRoot.appendChild(menuCard)
 }
 
+function updateThemeOnly(): void {
+  const nextTheme = detectPageTheme(cachedSettings?.theme ?? "system")
+  if (nextTheme !== detectedTheme) {
+    detectedTheme = nextTheme
+    applyShadowTheme(hostElement, detectedTheme)
+  }
+}
+
 function updateStyles(): void {
   detectedTheme = detectPageTheme(cachedSettings?.theme ?? "system")
   applyShadowTheme(hostElement, detectedTheme)
   if (styleElement) {
     styleElement.textContent = getShadowStyles(currentConfig)
   }
+  invalidateTriggerCenterCache()
+  syncPointerMoveListener()
   if (triggerBtn) {
     if (currentConfig.hoverToReveal) {
       triggerBtn.classList.remove("qh-persistent")
@@ -376,10 +453,10 @@ export function activate(config?: QuickHubConfig): void {
     }
   })
 
-  window.addEventListener("pointermove", handleMouseMove, { passive: true })
+  syncPointerMoveListener()
   window.addEventListener("pointerdown", handleDocumentPointerDown, { capture: true })
   window.addEventListener("keydown", handleDocumentKeyDown, { capture: true })
-  themeObserver = observePageTheme(() => updateStyles())
+  themeObserver = observePageTheme(updateThemeOnly)
 }
 
 /**
@@ -406,7 +483,8 @@ export function deactivate(): void {
     siteRulesUnsubscribe = null
   }
 
-  window.removeEventListener("pointermove", handleMouseMove)
+  syncPointerMoveListener()
+  invalidateTriggerCenterCache()
   window.removeEventListener("pointerdown", handleDocumentPointerDown, { capture: true })
   window.removeEventListener("keydown", handleDocumentKeyDown, { capture: true })
 

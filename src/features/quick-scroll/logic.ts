@@ -16,7 +16,7 @@ import { openExtensionPopup } from "~core/popupHelper"
 import { applyShadowTheme, createShadowHost } from "~core/shadowHost"
 import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import { updateFeatureSetting, updateStoredSettings } from "~core/storage"
-import { detectPageTheme } from "~core/themeDetect"
+import { detectPageTheme, observePageTheme } from "~core/themeDetect"
 import { showContentToast } from "~core/toast"
 import {
   DEFAULT_QUICK_SCROLL_CONFIG,
@@ -24,7 +24,10 @@ import {
   type QuickScrollConfig,
   type ThemeMode
 } from "~core/types"
-import { hasNativeScrollButton } from "./nativeDetect"
+import {
+  hasNativeScrollButton,
+  resetNativeScrollButtonCache
+} from "./nativeDetect"
 import { createPanController, type PanController } from "./panController"
 import { createPanOverlay, type PanOverlayController } from "./panOverlay"
 import {
@@ -69,12 +72,10 @@ const SCROLL_THRESHOLD = 300 // px threshold to show top or bottom button
 
 function updateThemeStyles(): void {
   const newTheme = detectPageTheme(extensionTheme)
-  if (newTheme !== detectedTheme || !styleElement) {
+  if (!styleElement) return
+  if (newTheme !== detectedTheme) {
     detectedTheme = newTheme
     applyShadowTheme(hostElement, detectedTheme)
-    if (styleElement) {
-      styleElement.textContent = getQuickScrollStyles()
-    }
   }
 }
 
@@ -129,6 +130,7 @@ function createShadowDOM(): void {
     onInteractionStart: () => {
       panController?.cancel()
       clearHideTimer()
+  resetNativeScrollButtonCache()
       containerElement?.classList.remove("qs-dimmed")
     },
     onPreview: (placement) => {
@@ -243,6 +245,7 @@ function createShadowDOM(): void {
     getScrollY: () => window.scrollY || document.documentElement.scrollTop || 0,
     onPanStart: () => {
       clearHideTimer()
+  resetNativeScrollButtonCache()
       containerElement?.classList.remove("qs-dimmed")
       returnMemoryController?.reset()
       window.dispatchEvent(new CustomEvent("browse-assist:cancel-scroll"))
@@ -253,14 +256,8 @@ function createShadowDOM(): void {
   })
 
   // Observe potential page theme changes (e.g. user clicks dark/light mode button on site)
-  if (!themeObserver && document.documentElement) {
-    themeObserver = new MutationObserver(() => {
-      updateThemeStyles()
-    })
-    themeObserver.observe(document.documentElement, {
-      attributes: true,
-      attributeFilter: ["class", "data-theme", "data-color-mode", "style"]
-    })
+  if (!themeObserver) {
+    themeObserver = observePageTheme(updateThemeStyles)
   }
 }
 
@@ -390,6 +387,7 @@ function updateButtonsVisibility(): void {
     containerElement.classList.remove("qs-dimmed")
 
     clearHideTimer()
+  resetNativeScrollButtonCache()
     hideTimer = window.setTimeout(() => {
       if (
         !isFabContextMenuOpen() &&
@@ -401,6 +399,7 @@ function updateButtonsVisibility(): void {
     }, 2400)
   } else {
     clearHideTimer()
+  resetNativeScrollButtonCache()
     containerElement.classList.remove("qs-dimmed")
   }
 }
@@ -485,6 +484,7 @@ export function deactivate(): void {
   }
 
   clearHideTimer()
+  resetNativeScrollButtonCache()
 
   panController?.destroy()
   panController = null

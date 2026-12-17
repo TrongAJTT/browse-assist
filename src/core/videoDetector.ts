@@ -29,15 +29,13 @@ export interface FindVideoOptions {
 }
 
 /**
- * Finds the target HTMLVideoElement under the cursor using a 6-step penetration strategy.
+ * Finds the target HTMLVideoElement under the cursor using a multi-layer penetration strategy.
  *
  * Strategy:
  * 1. Direct `<video>` element target.
- * 2. Child `<video>` within event target.
- * 3. Nearest player container or parent tree lookup.
- * 4. Multi-layer depth scan via `document.elementsFromPoint` (bypasses transparent click-shields).
- * 5. Bounding-rect hit testing across all `<video>` elements currently on the page.
- * 6. Last-known hovered video fallback if cursor remains within its bounding-box.
+ * 2. Child `<video>` within event target (light DOM).
+ * 3. Nearest player container or parent tree lookup (light DOM).
+ * 4. Multi-layer depth scan via `document.elementsFromPoint` (bypasses transparent click-shields & Shadow DOM hosts).
  */
 export function findVideoAtCoordinates({
   clientX,
@@ -46,37 +44,46 @@ export function findVideoAtCoordinates({
   minWidth = 0,
   minHeight = 0
 }: FindVideoOptions): HTMLVideoElement | null {
-  const htmlTarget = target as HTMLElement | null
+  const htmlTarget = target instanceof Element ? (target as HTMLElement) : null
+  const hasLightDomVideo = document.getElementsByTagName("video").length > 0
 
-  // 1. Direct <video> tag
+  // 1. Direct <video> tag (works for both light DOM and open Shadow DOM)
   if (htmlTarget && htmlTarget.tagName.toLowerCase() === "video") {
     const v = htmlTarget as HTMLVideoElement
-    if (isVisibleAndValidSize(v, minWidth, minHeight) && isPointInsideElement(clientX, clientY, v)) {
+    if (isVideoHitAtPoint(v, clientX, clientY, minWidth, minHeight)) {
       lastKnownHoveredVideo = v
       return v
     }
   }
 
-  // 2. Child <video> inside target
-  if (htmlTarget) {
+  // Light DOM short-circuit: skip expensive selector/hit-test queries when no <video> exists
+  // unless target is associated with a ShadowRoot that may encapsulate a player.
+  const hasPotentialShadowVideo =
+    htmlTarget !== null &&
+    (Boolean(htmlTarget.shadowRoot) ||
+      htmlTarget.getRootNode() instanceof ShadowRoot)
+
+  if (!hasLightDomVideo && !hasPotentialShadowVideo) {
+    return null
+  }
+
+  // 2 & 3. Child <video> or player container lookup (only meaningful when light DOM has videos)
+  if (htmlTarget && hasLightDomVideo) {
     const directChild = htmlTarget.querySelector("video")
     if (
       directChild &&
-      isVisibleAndValidSize(directChild, minWidth, minHeight) &&
-      isPointInsideElement(clientX, clientY, directChild)
+      isVideoHitAtPoint(directChild, clientX, clientY, minWidth, minHeight)
     ) {
       lastKnownHoveredVideo = directChild
       return directChild
     }
 
-    // 3. Look up video in common player containers or parent tree
     const container = htmlTarget.closest(PLAYER_CONTAINER_SELECTORS)
     if (container) {
       const video = container.querySelector("video")
       if (
         video &&
-        isVisibleAndValidSize(video, minWidth, minHeight) &&
-        isPointInsideElement(clientX, clientY, video)
+        isVideoHitAtPoint(video, clientX, clientY, minWidth, minHeight)
       ) {
         lastKnownHoveredVideo = video
         return video
@@ -96,26 +103,31 @@ export function findVideoAtCoordinates({
           return v
         }
       }
-      const video = el.querySelector("video")
-      if (video && isVisibleAndValidSize(video, minWidth, minHeight) && isPointInsideElement(clientX, clientY, video)) {
-        lastKnownHoveredVideo = video
-        return video
-      }
-    }
-  }
 
-  // 5. Fallback only if elementsFromPoint hit a container of a video AND point is inside that video
-  if (htmlTarget) {
-    const container = htmlTarget.closest(PLAYER_CONTAINER_SELECTORS)
-    if (container) {
-      const video = container.querySelector("video")
+      if (el.shadowRoot) {
+        const shadowVideo = el.shadowRoot.querySelector("video")
+        if (
+          shadowVideo &&
+          isVideoHitAtPoint(shadowVideo, clientX, clientY, minWidth, minHeight)
+        ) {
+          lastKnownHoveredVideo = shadowVideo
+          return shadowVideo
+        }
+      }
+
       if (
-        video &&
-        isVisibleAndValidSize(video, minWidth, minHeight) &&
-        isPointInsideElement(clientX, clientY, video)
+        hasLightDomVideo &&
+        el !== document.documentElement &&
+        el !== document.body
       ) {
-        lastKnownHoveredVideo = video
-        return video
+        const video = el.querySelector("video")
+        if (
+          video &&
+          isVideoHitAtPoint(video, clientX, clientY, minWidth, minHeight)
+        ) {
+          lastKnownHoveredVideo = video
+          return video
+        }
       }
     }
   }
@@ -124,14 +136,38 @@ export function findVideoAtCoordinates({
 }
 
 /**
+ * Checks if a video meets size/visibility requirements and contains (x, y)
+ * using a single getBoundingClientRect() measurement.
+ */
+function isVideoHitAtPoint(
+  video: HTMLVideoElement,
+  clientX: number,
+  clientY: number,
+  minWidth: number,
+  minHeight: number
+): boolean {
+  const rect = video.getBoundingClientRect()
+  if (
+    clientX < rect.left ||
+    clientX > rect.right ||
+    clientY < rect.top ||
+    clientY > rect.bottom
+  ) {
+    return false
+  }
+  return isVisibleAndValidSize(video, minWidth, minHeight, rect)
+}
+
+/**
  * Checks if a video meets the minimum dimension requirements and is truly visible.
  */
 function isVisibleAndValidSize(
   video: HTMLVideoElement,
   minWidth: number,
-  minHeight: number
+  minHeight: number,
+  precomputedRect?: DOMRect
 ): boolean {
-  const rect = video.getBoundingClientRect()
+  const rect = precomputedRect ?? video.getBoundingClientRect()
   if (rect.width <= 0 || rect.height <= 0) return false
   if (minWidth > 0 && rect.width < minWidth) return false
   if (minHeight > 0 && rect.height < minHeight) return false
@@ -147,19 +183,15 @@ function isVisibleAndValidSize(
   }
 
   const style = window.getComputedStyle(video)
-  if (style.display === "none" || style.visibility === "hidden" || style.opacity === "0") {
+  if (
+    style.display === "none" ||
+    style.visibility === "hidden" ||
+    style.opacity === "0"
+  ) {
     return false
   }
 
   return true
-}
-
-/**
- * Checks if client coordinates (x, y) fall within an element's bounding rect.
- */
-function isPointInsideElement(x: number, y: number, element: Element): boolean {
-  const rect = element.getBoundingClientRect()
-  return x >= rect.left && x <= rect.right && y >= rect.top && y <= rect.bottom
 }
 
 /**
@@ -173,7 +205,7 @@ export function clearLastKnownHoveredVideo(): void {
  * Returns the cached last known hovered video if still connected to DOM.
  */
 export function getLastKnownHoveredVideo(): HTMLVideoElement | null {
-  if (lastKnownHoveredVideo && document.contains(lastKnownHoveredVideo)) {
+  if (lastKnownHoveredVideo && lastKnownHoveredVideo.isConnected) {
     return lastKnownHoveredVideo
   }
   return null
@@ -208,18 +240,19 @@ function isEligibleActiveVideo(
   video: HTMLVideoElement,
   requireSeekable: boolean
 ): boolean {
-  if (!document.contains(video)) return false
+  if (!video.isConnected) return false
   if (!isVisibleAndValidSize(video, 0, 0)) return false
   if (requireSeekable && !isSeekableVideo(video)) return false
   return true
 }
 
-function collectShadowVideos(root: Document | ShadowRoot): HTMLVideoElement[] {
-  const videos = Array.from(root.querySelectorAll("video"))
+function collectShadowOnlyVideos(root: Document | ShadowRoot): HTMLVideoElement[] {
+  const videos: HTMLVideoElement[] = []
   const allElements = root.querySelectorAll("*")
   for (const el of Array.from(allElements)) {
     if (el.shadowRoot) {
-      videos.push(...collectShadowVideos(el.shadowRoot))
+      videos.push(...Array.from(el.shadowRoot.querySelectorAll("video")))
+      videos.push(...collectShadowOnlyVideos(el.shadowRoot))
     }
   }
   return videos
@@ -273,10 +306,16 @@ export function findBestActiveVideo(
     return hovered
   }
 
-  // 4 & 5. Playing visible video with largest viewport area, then any visible video
-  const candidates = collectShadowVideos(document).filter((v) =>
-    isEligibleActiveVideo(v, requireSeekable)
+  // 4 & 5. Fast light-DOM pass first; only traverse all DOM nodes for ShadowRoots if needed
+  const lightCandidates = Array.from(document.getElementsByTagName("video")).filter(
+    (v) => isEligibleActiveVideo(v, requireSeekable)
   )
+  const candidates =
+    lightCandidates.length > 0
+      ? lightCandidates
+      : collectShadowOnlyVideos(document).filter((v) =>
+          isEligibleActiveVideo(v, requireSeekable)
+        )
   if (candidates.length === 0) return null
 
   const playing = candidates.filter((v) => !v.paused && !v.ended)

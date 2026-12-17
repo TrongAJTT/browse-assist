@@ -24,6 +24,7 @@ import {
 } from "~core/types"
 import {
   clearLastKnownHoveredVideo,
+  findBestActiveVideo,
   findVideoAtCoordinates
 } from "~core/videoDetector"
 
@@ -35,11 +36,20 @@ let currentConfig: PictureInPictureConfig = {
 const PIP_ICON_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="20" height="14" x="2" y="3" rx="2"/><rect width="8" height="5" x="12" y="10" rx="1"/><path d="m2 17 20 0"/></svg>`
 const PIP_BUTTON_ID = "__browse_assist_pip_hover_btn__"
 
+const POINTER_MOVE_THROTTLE_MS = 64
+
 // Hover PiP Button state
 let hoverButtonHost: HTMLDivElement | null = null
 let hoverButtonElement: HTMLButtonElement | null = null
 let hoveredVideoElement: HTMLVideoElement | null = null
 let hoverHideTimeout: ReturnType<typeof setTimeout> | null = null
+let pointerMoveRafId: number | null = null
+let lastPointerMoveCheckTime = 0
+let pendingPointerMove: {
+  clientX: number
+  clientY: number
+  target: EventTarget | null
+} | null = null
 let isPointerOverHoverButton = false
 let isFabInteractionLocked = false
 
@@ -375,28 +385,34 @@ function hideHoverButtonNow(): void {
   hoveredVideoElement = null
 }
 
-/**
- * Window pointermove listener to detect cursor entering video zones.
- * Utilizes the shared multi-layer penetration video detector.
- */
-function onWindowPointerMove(e: PointerEvent): void {
+function cancelScheduledPointerCheck(): void {
+  if (pointerMoveRafId !== null) {
+    cancelAnimationFrame(pointerMoveRafId)
+    pointerMoveRafId = null
+  }
+  pendingPointerMove = null
+}
+
+function processHoverDetection(
+  clientX: number,
+  clientY: number,
+  target: EventTarget | null
+): void {
   if (
     !isActive ||
     !currentConfig.hoverButton ||
     isFabDismissedOnTab("pipHover") ||
-    isFabInteractionLocked
+    isFabInteractionLocked ||
+    isPointerOverHoverButton
   ) {
     return
   }
 
-  // If pointer is directly interacting with our hover button, keep it
-  if (isPointerOverHoverButton) return
-
-  // Multi-layer penetration search for video under cursor
+  lastPointerMoveCheckTime = performance.now()
   const video = findVideoAtCoordinates({
-    clientX: e.clientX,
-    clientY: e.clientY,
-    target: e.target,
+    clientX,
+    clientY,
+    target,
     minWidth: 120,
     minHeight: 80
   })
@@ -405,6 +421,46 @@ function onWindowPointerMove(e: PointerEvent): void {
     showHoverButtonForVideo(video)
   } else if (hoverButtonElement && hoverButtonElement.style.display !== "none") {
     hideHoverButtonNow()
+  }
+}
+
+/**
+ * Window pointermove listener to detect cursor entering video zones.
+ * Throttled via leading timestamp + trailing rAF to avoid running hit-tests on every pixel.
+ */
+function onWindowPointerMove(e: PointerEvent): void {
+  if (
+    !isActive ||
+    !currentConfig.hoverButton ||
+    isFabDismissedOnTab("pipHover") ||
+    isFabInteractionLocked ||
+    isPointerOverHoverButton
+  ) {
+    return
+  }
+
+  const now = performance.now()
+  if (now - lastPointerMoveCheckTime >= POINTER_MOVE_THROTTLE_MS) {
+    cancelScheduledPointerCheck()
+    processHoverDetection(e.clientX, e.clientY, e.target)
+    return
+  }
+
+  pendingPointerMove = {
+    clientX: e.clientX,
+    clientY: e.clientY,
+    target: e.target
+  }
+
+  if (pointerMoveRafId === null) {
+    pointerMoveRafId = requestAnimationFrame(() => {
+      pointerMoveRafId = null
+      const latest = pendingPointerMove
+      pendingPointerMove = null
+      if (latest) {
+        processHoverDetection(latest.clientX, latest.clientY, latest.target)
+      }
+    })
   }
 }
 
@@ -425,46 +481,11 @@ function showToast(message: string, isError = false, detail?: string): void {
 }
 
 /**
- * Searches and ranks the best candidate HTMLVideoElement on the current page.
- * Heuristic priority:
- * 1. Currently playing videos (!paused && !ended && readyState > 2)
- * 2. Highest visible viewport surface area
- * 3. Most recently interacted or largest video in DOM
+ * Resolves the best candidate HTMLVideoElement using the shared videoDetector,
+ * with a light-DOM fallback when no video is currently inside the viewport.
  */
 function findBestCandidateVideo(): HTMLVideoElement | null {
-  const allVideos = Array.from(document.querySelectorAll("video"))
-  if (allVideos.length === 0) return null
-
-  // Filter playing videos
-  const playingVideos = allVideos.filter(
-    (v) => !v.paused && !v.ended && v.readyState > 2
-  )
-
-  const candidatePool = playingVideos.length > 0 ? playingVideos : allVideos
-
-  let bestVideo: HTMLVideoElement | null = null
-  let maxArea = -1
-
-  for (const video of candidatePool) {
-    const rect = video.getBoundingClientRect()
-    // Calculate visible area in viewport
-    const visibleWidth = Math.max(
-      0,
-      Math.min(rect.right, window.innerWidth) - Math.max(rect.left, 0)
-    )
-    const visibleHeight = Math.max(
-      0,
-      Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0)
-    )
-    const area = visibleWidth * visibleHeight
-
-    if (area > maxArea) {
-      maxArea = area
-      bestVideo = video
-    }
-  }
-
-  return bestVideo || allVideos[0]
+  return findBestActiveVideo() ?? document.querySelector("video")
 }
 
 /**
@@ -602,6 +623,7 @@ export function updatePictureInPictureConfig(
   syncPointerListener()
 
   if (!currentConfig.hoverButton) {
+    cancelScheduledPointerCheck()
     hideHoverButtonNow()
   } else if (hoveredVideoElement) {
     showHoverButtonForVideo(hoveredVideoElement)
@@ -643,6 +665,7 @@ export function deactivate(): void {
   syncPointerListener()
   chrome.runtime.onMessage.removeListener(onRuntimeMessage)
 
+  cancelScheduledPointerCheck()
   hideHoverButtonNow()
   if (hoverButtonHost && hoverButtonHost.parentNode) {
     hoverButtonHost.parentNode.removeChild(hoverButtonHost)

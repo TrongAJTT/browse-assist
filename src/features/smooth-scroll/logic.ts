@@ -38,6 +38,11 @@ const scrollableContainerCache = new WeakMap<Element, Element | Window>()
  */
 const interactiveSurfaceCache = new WeakMap<Element, boolean>()
 
+/**
+ * Cache: target element → whether it belongs to a CSS Scroll Snap container or short-video feed.
+ */
+const scrollSnapCache = new WeakMap<Element, boolean>()
+
 // ---------------------------------------------------------------------------
 // Static constants hoisted out of per-event paths
 // ---------------------------------------------------------------------------
@@ -80,7 +85,15 @@ function getScrollableContainer(target: EventTarget | null): Element | Window {
   }
 
   const cached = scrollableContainerCache.get(target)
-  if (cached !== undefined) return cached
+  if (cached !== undefined) {
+    if (!(cached instanceof Element)) return cached
+    if (
+      document.contains(cached) &&
+      cached.scrollHeight > cached.clientHeight
+    ) {
+      return cached
+    }
+  }
 
   let node: Element | null = target
   while (node && node !== document.body && node !== document.documentElement) {
@@ -218,6 +231,19 @@ function isScrollSnapContainer(
   container: Element | Window,
   target: EventTarget | null
 ): boolean {
+  const cacheKey =
+    target instanceof Element
+      ? target
+      : container === window
+        ? document.documentElement
+        : (container as Element)
+
+  if (cacheKey) {
+    const cached = scrollSnapCache.get(cacheKey)
+    if (cached !== undefined) return cached
+  }
+
+  let isSnap = false
   const el =
     container === window ? document.documentElement : (container as Element)
 
@@ -225,29 +251,34 @@ function isScrollSnapContainer(
     const style = window.getComputedStyle(el)
     const snapType = style.scrollSnapType
     if (snapType && snapType !== "none") {
-      return true
+      isSnap = true
     }
   }
 
-  if (container === window && document.body) {
+  if (!isSnap && container === window && document.body) {
     const bodyStyle = window.getComputedStyle(document.body)
     const bodySnap = bodyStyle.scrollSnapType
     if (bodySnap && bodySnap !== "none") {
-      return true
+      isSnap = true
     }
   }
 
   // Fallback for well-known short-video feeds and snap containers
   if (
+    !isSnap &&
     target instanceof Element &&
     target.closest(
       "ytd-shorts, #shorts-container, [is-shorts], [data-e2e='recommend-list-item-container']"
     ) !== null
   ) {
-    return true
+    isSnap = true
   }
 
-  return false
+  if (cacheKey) {
+    scrollSnapCache.set(cacheKey, isSnap)
+  }
+
+  return isSnap
 }
 
 // ---------------------------------------------------------------------------
