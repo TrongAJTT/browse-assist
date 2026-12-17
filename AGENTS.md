@@ -1,15 +1,18 @@
 # Browse Assist — Project Rules & Guidelines
 
-Browse Assist is a browser extension (Manifest V3) inspired by the "PowerToys for Web Browsing" philosophy, consolidating Quality of Life (QoL) web utilities:
+Browse Assist is a browser extension (Manifest V3) inspired by the "PowerToys for Web Browsing" philosophy, consolidating 12 Quality of Life (QoL) web utilities plus Per-Site Rules and an Options dashboard:
 1. **Allow Right Click**: Restore context menus, copying, and selection on restrictive websites (Hotkey `Alt+R`).
 2. **Context Menu Actions**: Copy Link Text, Clean Link on Copy (strip tracking queries such as `utm_*`, `fbclid`...), Markdown Link Copy.
 3. **Super Drag**: Drag text to search Google in a new tab; drag links to open them in background tabs.
-4. **Smooth Scrolling**: Silky smooth scrolling via interpolated wheel events with presets (`balanced`, `ultra`, `snappy`, `custom`).
+4. **Smooth Scrolling**: Silky smooth scrolling via interpolated wheel events with presets (`balanced`, `ultra`, `snappy`, `custom`), routed through `wheelDispatcher`.
 5. **Mouse Pin-to-Zoom**: Zoom into/out of the page area centered on the mouse cursor using modifier keys (`Alt`, `Shift`...) + wheel scroll.
-6. **Universal Picture-in-Picture**: Trigger PiP for currently playing videos via hotkey `Alt+P`.
-7. **Quick Scroll**: Double-click edges or floating buttons to jump swiftly to top or bottom.
-8. **Color Picker**: Eyedropper magnifier zooming into individual pixels to copy HEX/RGB/HSL color codes instantly.
-9. **Element Toys**: Inspect, zap, edit text, or reposition elements on any web page, with automatic scroll unfreezing.
+6. **Universal Picture-in-Picture**: Trigger PiP for currently playing videos via hotkey `Alt+P` or floating hover button.
+7. **Video Wheel Control**: Adjust video volume, playback speed, seek (`0–9` keys or wheel), Hold-to-Boost (`X`), and frame capture on HTML5 videos.
+8. **Quick Scroll**: Double-click edges, floating buttons, or hold-and-drag pan autoscroll to jump or glide smoothly to top or bottom.
+9. **Color Picker**: Eyedropper magnifier zooming into individual pixels to copy HEX/RGB/HSL color codes instantly (Hotkey `Alt+Shift+C`).
+10. **Element Toys**: Inspect, zap, edit text, or reposition elements on any web page, with automatic scroll unfreezing (Hotkey `Alt+Shift+Z`).
+11. **Quick Hub**: Floating on-page launcher / pie-grid menu providing instant access to active tools and actions.
+12. **Image Hover Preview**: Preview full-resolution images on hover with Scroll-to-Pin mode, cursor-centered zoom/pan, and adaptive theme footer.
 
 ---
 
@@ -46,25 +49,31 @@ When modifying code or refactoring, apply verification steps based on the scope 
 ### Project & Feature Structure
 ```text
 src/
-├── components/                  # Shared UI components for popup (Switch, Slider, Kbd, Card...)
-├── core/                        # Shared types, storage wrapper, core utilities
+├── components/                  # Shared UI components for popup & options (Switch, Slider, SiteRulesManager, AboutView...)
+├── core/                        # Shared types, storage wrapper, wheelDispatcher, siteRules, i18n, messaging, fab
 │   ├── storage.ts
-│   └── types.ts
-├── features/                    # Modular, domain-driven feature implementations
+│   ├── types.ts
+│   ├── siteRules.ts
+│   └── wheelDispatcher.ts
+├── locales/                     # 9 locale dictionaries (en, vi, de, es, fr, ja, ko, zh_CN, zh_TW)
+├── features/                    # Modular, domain-driven feature implementations (12 features)
 │   ├── <feature-name>/
 │   │   ├── logic.ts             # DOM listeners, export activate() / deactivate()
-│   │   ├── background.ts        # (Optional) Service worker handler & context menus
-│   │   └── Toggle.tsx           # Switch & Settings UI component for popup
+│   │   ├── background.ts        # (Optional) Service worker handler, context menus & commands
+│   │   ├── Toggle.tsx           # Switch card & quick toggle UI for popup
+│   │   └── SettingsView.tsx     # (Optional) Sub-settings UI view
 ├── background.ts                # Background service worker entry
-├── content.ts                   # Content script entry
+├── content.ts                   # Content script entry (Per-Site Rules evaluation + feature lifecycle)
 ├── popup.tsx                    # Main popup UI
+├── options.tsx                  # Dedicated Options dashboard (modules, shortcuts, site rules, danger zone)
 └── style.css                    # Tailwind CSS entry & CSS variable tokens
 ```
 
-### Script Isolation
-- **Content Scripts (`content.ts`)**: **Never** import React components or hooks from UI (`popup.tsx`, `Toggle.tsx`). Only import pure logic from `src/features/*/logic.ts` and `src/core/storage.ts`.
+### Script Isolation & Event Coordination
+- **Content Scripts (`content.ts`)**: **Never** import React components or hooks from UI (`popup.tsx`, `options.tsx`, `Toggle.tsx`). Only import pure logic from `src/features/*/logic.ts` and `src/core/*`.
+- **Wheel & Shortcut Hygiene**: Wheel-consuming features must register via `src/core/wheelDispatcher.ts` (`capture`/`bubble` phase + priority ordering) rather than attaching standalone `window` wheel listeners. Global extension hotkeys must use `chrome.commands` (`manifest.commands` + `background.ts`) instead of hardcoding `keydown` listeners in `content.ts`.
 - **Background Service Worker (`background.ts`)**: No DOM manipulation (`window`, `document`). Only import service worker handlers from `src/features/*/background.ts`.
-- **Popup (`popup.tsx`)**: Import `Toggle.tsx` from features and `useStorage` to bind states.
+- **Popup (`popup.tsx`) & Options (`options.tsx`)**: Import UI components/toggles and `useStorage` to bind persistent state.
 
 ### Module Interface Contract
 Every module running in content scripts (`logic.ts`) **must** adhere to this interface:

@@ -12,39 +12,50 @@ Browse Assist is built on the **Plasmo Framework (Manifest V3)**, structured acr
 graph TD
     subgraph UI Context
         P[Popup / popup.tsx] -->|useStorage| S[(Plasmo Storage)]
-        P --> C[Shared UI Components]
+        O[Options / options.tsx] -->|useStorage| S
+        P --> C[Shared UI Components & i18n]
+        O --> C
     end
 
     subgraph Service Worker Context
         B[Background / background.ts] -->|storage.watch| S
         B --> CM[chrome.contextMenus]
         B --> CMD[chrome.commands]
+        B --> TABS[chrome.tabs / chrome.search]
     end
 
     subgraph Web Page Context
-        CS[Content Script / content.ts] -->|storage.watch| S
+        CS[Content Script / content.ts] -->|storage.watch & SiteRules| S
+        CS --> WD[wheelDispatcher: capture / bubble]
         CS -->|activate / deactivate| F1[Allow Right Click]
-        CS -->|activate / deactivate| F2[Smooth Scroll]
-        CS -->|activate / deactivate| F3[Mouse Pin-to-Zoom]
-        CS -->|activate / deactivate| F4[Quick Scroll]
-        CS -->|activate / deactivate| F5[Super Drag]
-        CS -->|activate / deactivate| F6[Color Picker]
-        CS -->|activate / deactivate| F7[Element Toys]
+        CS -->|activate / deactivate| F2[Context Menu Actions]
+        CS -->|activate / deactivate| F3[Super Drag]
+        CS -->|activate / deactivate| F4[Smooth Scroll]
+        CS -->|activate / deactivate| F5[Mouse Pin-to-Zoom]
+        CS -->|activate / deactivate| F6[Universal PiP]
+        CS -->|activate / deactivate| F7[Video Wheel Control]
+        CS -->|activate / deactivate| F8[Quick Scroll]
+        CS -->|activate / deactivate| F9[Color Picker]
+        CS -->|activate / deactivate| F10[Element Toys]
+        CS -->|activate / deactivate| F11[Quick Hub]
+        CS -->|activate / deactivate| F12[Image Hover Preview]
     end
 ```
 
 ### Context Isolation Principles:
-1. **Popup UI (`src/popup.tsx`)**:
-   - Executes when the user clicks the extension toolbar icon.
+1. **Popup & Options UI (`src/popup.tsx`, `src/options.tsx`)**:
+   - Popup executes when clicking the toolbar icon; Options provides the full-page dashboard (module cards, live `chrome.commands` table, Per-Site Rules manager, and storage reset).
    - Must never interact directly with the web page DOM (no DOM calls targeted at web tabs).
-   - Reads and writes persistent configurations exclusively via `@plasmohq/storage/hook` (`useStorage`).
+   - Reads and writes persistent configurations (`browse_assist_settings`, `browse_assist_site_rules`) via `@plasmohq/storage/hook` (`useStorage`).
 2. **Background Service Worker (`src/background.ts`)**:
    - Headless context without a DOM (`window` and `document` do not exist).
-   - Responsible for registering Context Menus, listening to global hotkeys (`chrome.commands`), and handling tab operations (e.g. background search tabs).
+   - Responsible for registering Context Menus, listening to global hotkeys (`chrome.commands`), and handling tab/search operations.
 3. **Content Script (`src/content.ts`)**:
-   - Injected into web pages.
-   - **Never import React/JSX components or hooks**. Only import pure modular logic from `src/features/*/logic.ts`.
+   - Injected into web pages. Evaluates Per-Site Rules (`src/core/siteRules.ts`) including SPA URL changes before activating features.
+   - **Never import React/JSX components or hooks**. Only import pure modular logic from `src/features/*/logic.ts` and shared core utilities.
    - Subscribes to storage changes to immediately call `activate()` or clean up all event listeners with `deactivate()` without requiring a page reload.
+4. **Central Wheel Dispatcher (`src/core/wheelDispatcher.ts`)**:
+   - Coordinates all wheel-handling features using priority ordering across `"capture"` and `"bubble"` phases (`image-hover-preview: 150`, `video-wheel-control: 100`, `mouse-zoom: 50` in capture; `smooth-scroll: 10` in capture for `aggressive` or bubble for `smart`) to prevent conflicting scroll/zoom triggers.
 
 ---
 
