@@ -5,7 +5,7 @@ import { activate, deactivate } from "../logic"
 
 describe("quick-scroll content logic", () => {
   let capturedShadowRoot: ShadowRoot | null = null
-  let scrollToMock: ReturnType<typeof vi.fn>
+  let scrollToMock: ReturnType<typeof vi.spyOn>
 
   function setPageMetrics({
     scrollY = 0,
@@ -46,8 +46,7 @@ describe("quick-scroll content logic", () => {
     capturedShadowRoot = null
     document.body.innerHTML = ""
 
-    scrollToMock = vi.fn()
-    window.scrollTo = scrollToMock
+    scrollToMock = vi.spyOn(window, "scrollTo").mockImplementation(() => {})
 
     const originalAttachShadow = Element.prototype.attachShadow
     vi.spyOn(Element.prototype, "attachShadow").mockImplementation(function (
@@ -198,5 +197,57 @@ describe("quick-scroll content logic", () => {
     // Disabling hideOnNativeButton reveals Quick Scroll again
     activate({ ...DEFAULT_QUICK_SCROLL_CONFIG, hideOnNativeButton: false })
     expect(container.classList.contains("qs-hidden")).toBe(false)
+  })
+
+  it("activates pan autoscroll on left hold, prevents auto-dimming while panning, and cleans up on deactivate", () => {
+    setPageMetrics({ scrollY: 600, innerHeight: 800, scrollHeight: 3000 })
+    const scrollByMock = vi.fn()
+    window.scrollBy = scrollByMock
+
+    activate({
+      ...DEFAULT_QUICK_SCROLL_CONFIG,
+      autoHide: true,
+      enableAutoScrollPan: true
+    })
+
+    const container = capturedShadowRoot!.querySelector(
+      ".qs-container"
+    ) as HTMLDivElement
+    container.getBoundingClientRect = () =>
+      ({
+        top: 360,
+        left: 740,
+        width: 48,
+        height: 80,
+        right: 788,
+        bottom: 440,
+        x: 740,
+        y: 360,
+        toJSON: () => ({})
+      }) as DOMRect
+
+    const downEvent = new MouseEvent("pointerdown", {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      clientX: 764,
+      clientY: 440
+    })
+    Object.defineProperty(downEvent, "pointerId", { value: 1 })
+    container.dispatchEvent(downEvent)
+
+    vi.advanceTimersByTime(220)
+
+    const panZone = capturedShadowRoot!.querySelector(".qs-pan-zone")!
+    expect(panZone.classList.contains("qs-hidden")).toBe(false)
+    expect(container.classList.contains("qs-pan-active")).toBe(true)
+
+    // Auto-dim must not dim container while panning is active
+    vi.advanceTimersByTime(2500)
+    expect(container.classList.contains("qs-dimmed")).toBe(false)
+    expect(scrollByMock).toHaveBeenCalled()
+
+    deactivate()
+    expect(document.getElementById("browse-assist-quick-scroll-host")).toBeNull()
   })
 })

@@ -1,4 +1,4 @@
-import { Compass } from "lucide-react"
+import { Compass } from "~components/icons"
 import type React from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"

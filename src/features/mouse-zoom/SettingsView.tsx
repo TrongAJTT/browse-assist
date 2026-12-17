@@ -5,7 +5,7 @@ import {
   MousePointer,
   RotateCcw,
   Sparkles
-} from "lucide-react"
+} from "~components/icons"
 import type React from "react"
 import { useState } from "react"
 

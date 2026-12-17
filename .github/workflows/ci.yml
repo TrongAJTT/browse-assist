@@ -1,0 +1,107 @@
+name: CI
+
+on:
+  push:
+    branches:
+      - master
+      - "dev/**"
+  pull_request:
+    branches:
+      - master
+      - "dev/**"
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quality:
+    name: Typecheck, Lint & Test
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "pnpm"
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Run Quality Checks
+        run: |
+          pnpm typecheck
+          pnpm lint
+          pnpm test
+
+  build-verify:
+    name: Verify MV3 Builds
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'pull_request' || contains(github.event.head_commit.message, '#verify_build') }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "pnpm"
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Chrome MV3
+        run: pnpm exec plasmo build --target=chrome-mv3
+
+      - name: Build Firefox MV3
+        run: pnpm exec plasmo build --target=firefox-mv3
+
+  e2e:
+    name: Playwright E2E Smoke Tests
+    runs-on: ubuntu-latest
+    if: ${{ github.event_name == 'pull_request' || contains(github.event.head_commit.message, '#verify_build') }}
+
+    steps:
+      - name: Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: Install pnpm
+        uses: pnpm/action-setup@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: "pnpm"
+
+      - name: Install Dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Build Chrome MV3
+        run: pnpm exec plasmo build --target=chrome-mv3
+
+      - name: Install Playwright Chromium
+        run: pnpm exec playwright install chromium --with-deps
+
+      - name: Run Playwright E2E Suite
+        run: pnpm test:e2e
+
+      - name: Upload Playwright Report on Failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          retention-days: 7

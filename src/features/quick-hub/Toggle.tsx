@@ -1,4 +1,4 @@
-import { Sparkles } from "lucide-react"
+import { Sparkles } from "~components/icons"
 import type React from "react"
 import { useEffect, useState } from "react"
 

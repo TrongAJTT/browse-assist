@@ -1,8 +1,8 @@
-import { Check, Copy, HelpCircle, X } from "lucide-react"
+import { Check, Copy, HelpCircle, X } from "~components/icons"
 import type React from "react"
 import { useState } from "react"
 
-import { t } from "~core/i18n"
+import { t } from "~core/i18nUi"
 import { useI18n } from "~core/useI18n"
 
 export interface DialogOptions {
@@ -35,7 +35,7 @@ export function showGlobalDialog(options: DialogOptions): Promise<boolean> {
 export function showFirefoxShortcutGuide(): Promise<boolean> {
   return showGlobalDialog({
     title: t("dialogs.firefoxGuide.title"),
-    icon: <HelpCircle className="w-5 h-5 text-sky-400" />,
+    icon: <HelpCircle className="w-5 h-5 text-status-info" />,
     content: <FirefoxShortcutGuideContent />
   })
 }
@@ -73,12 +73,12 @@ const FirefoxShortcutGuideContent: React.FC = () => {
               type="button"
               onClick={handleCopyAddons}
               title={t("dialogs.firefoxGuide.copyUrlTip")}
-              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-sky-500/10 hover:bg-sky-500/20 text-sky-400 border border-sky-500/25 font-mono text-[11px] transition-all cursor-pointer">
+              className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-status-info-subtle hover:opacity-85 text-status-info border border-status-info-border font-mono text-[11px] transition-all cursor-pointer">
               <span>about:addons</span>
               {copied ? (
-                <Check className="w-3 h-3 text-emerald-400" />
+                <Check className="w-3 h-3 text-status-success" />
               ) : (
-                <Copy className="w-3 h-3 text-sky-400/70" />
+                <Copy className="w-3 h-3 text-status-info opacity-75" />
               )}
             </button>
           </div>
@@ -157,12 +157,12 @@ export const GlobalDialogHost: React.FC = () => {
   if (!currentDialog) return null
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-sm animate-in fade-in duration-150">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-app-backdrop backdrop-blur-sm animate-in fade-in duration-150">
       <div
-        className="w-full max-w-sm rounded-2xl bg-app-elevated border border-border-subtle shadow-2xl shadow-black/80 overflow-hidden animate-in zoom-in-95 duration-150"
+        className="w-full max-w-sm rounded-2xl bg-app-elevated border border-border-subtle shadow-2xl overflow-hidden animate-in zoom-in-95 duration-150"
         onClick={(e) => e.stopPropagation()}>
         {/* Modal Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border-divider bg-surface-subtle/30">
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border-divider bg-app-surface/30">
           <div className="flex items-center gap-2">
             {currentDialog.icon}
             <h3 className="text-xs font-bold text-content-primary tracking-tight">
@@ -172,7 +172,7 @@ export const GlobalDialogHost: React.FC = () => {
           <button
             type="button"
             onClick={() => handleClose(false)}
-            className="p-1 rounded-lg text-content-muted hover:text-content-primary hover:bg-surface-elevated transition-colors">
+            className="p-1 rounded-lg text-content-muted hover:text-content-primary hover:bg-app-surface-hover transition-colors">
             <X className="w-4 h-4" />
           </button>
         </div>
@@ -181,7 +181,7 @@ export const GlobalDialogHost: React.FC = () => {
         <div className="p-4">{currentDialog.content}</div>
 
         {/* Modal Footer */}
-        <div className="flex justify-end gap-2 px-4 py-3 border-t border-border-divider bg-surface-subtle/20">
+        <div className="flex justify-end gap-2 px-4 py-3 border-t border-border-divider bg-app-surface/20">
           <button
             type="button"
             onClick={() => handleClose(true)}

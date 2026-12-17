@@ -10,32 +10,48 @@
 
 export type WheelDecisionHandler = (event: WheelEvent) => boolean
 
+export type WheelEventPhase = "capture" | "bubble"
+
 export interface WheelSubscriber {
   id: string
   /**
-   * Higher priority numbers are evaluated first.
+   * Higher priority numbers are evaluated first within the same phase.
    * e.g.:
+   * 150: Image Hover Preview (scroll-to-pin / zoom)
    * 100: Contextual media interventions (Video Wheel Control)
    * 50: Page modification actions (Mouse Pin-to-Zoom)
    * 10: General navigation / smoothing (Smooth Scroll)
    */
   priority: number
+  /**
+   * Event phase to attach on `window`. Defaults to `"capture"`.
+   * Use `"bubble"` when page handlers (e.g. canvases, maps) should get first chance
+   * to call `event.preventDefault()` before this subscriber runs.
+   */
+  phase?: WheelEventPhase
   handler: WheelDecisionHandler
 }
 
-const subscribers: WheelSubscriber[] = []
-let isListening = false
+const captureSubscribers: WheelSubscriber[] = []
+const bubbleSubscribers: WheelSubscriber[] = []
+let isCaptureListening = false
+let isBubbleListening = false
 
-function onGlobalWheel(event: WheelEvent): void {
-  // If subscribers are registered, iterate through sorted priority list
-  for (const subscriber of subscribers) {
+function dispatchPhase(
+  event: WheelEvent,
+  list: WheelSubscriber[],
+  phase: WheelEventPhase
+): void {
+  for (const subscriber of list) {
     try {
       const handled = subscriber.handler(event)
       if (handled) {
-        // Event was consumed: prevent browser default and halt further listeners
         event.preventDefault()
-        event.stopPropagation()
-        event.stopImmediatePropagation()
+        if (phase === "capture") {
+          // Capture consumers own the event exclusively and halt page/bubble listeners.
+          event.stopPropagation()
+          event.stopImmediatePropagation()
+        }
         return
       }
     } catch (err) {
@@ -47,24 +63,44 @@ function onGlobalWheel(event: WheelEvent): void {
   }
 }
 
-function ensureListener(): void {
-  if (!isListening && typeof window !== "undefined") {
-    window.addEventListener("wheel", onGlobalWheel, {
+function onCaptureWheel(event: WheelEvent): void {
+  dispatchPhase(event, captureSubscribers, "capture")
+}
+
+function onBubbleWheel(event: WheelEvent): void {
+  dispatchPhase(event, bubbleSubscribers, "bubble")
+}
+
+function syncListeners(): void {
+  if (typeof window === "undefined") return
+
+  if (!isCaptureListening && captureSubscribers.length > 0) {
+    window.addEventListener("wheel", onCaptureWheel, {
       capture: true,
       passive: false
     })
-    isListening = true
+    isCaptureListening = true
+  } else if (isCaptureListening && captureSubscribers.length === 0) {
+    window.removeEventListener("wheel", onCaptureWheel, { capture: true })
+    isCaptureListening = false
+  }
+
+  if (!isBubbleListening && bubbleSubscribers.length > 0) {
+    window.addEventListener("wheel", onBubbleWheel, {
+      capture: false,
+      passive: false
+    })
+    isBubbleListening = true
+  } else if (isBubbleListening && bubbleSubscribers.length === 0) {
+    window.removeEventListener("wheel", onBubbleWheel, { capture: false })
+    isBubbleListening = false
   }
 }
 
-function checkCleanupListener(): void {
-  if (
-    isListening &&
-    subscribers.length === 0 &&
-    typeof window !== "undefined"
-  ) {
-    window.removeEventListener("wheel", onGlobalWheel, { capture: true })
-    isListening = false
+function removeFromList(list: WheelSubscriber[], id: string): void {
+  const idx = list.findIndex((s) => s.id === id)
+  if (idx !== -1) {
+    list.splice(idx, 1)
   }
 }
 
@@ -72,25 +108,23 @@ function checkCleanupListener(): void {
  * Registers or updates a subscriber in the wheel dispatcher.
  */
 export function registerWheelSubscriber(subscriber: WheelSubscriber): void {
-  const existingIdx = subscribers.findIndex((s) => s.id === subscriber.id)
-  if (existingIdx !== -1) {
-    subscribers[existingIdx] = subscriber
-  } else {
-    subscribers.push(subscriber)
-  }
+  const phase: WheelEventPhase = subscriber.phase ?? "capture"
+  removeFromList(captureSubscribers, subscriber.id)
+  removeFromList(bubbleSubscribers, subscriber.id)
 
+  const targetList = phase === "capture" ? captureSubscribers : bubbleSubscribers
+  targetList.push({ ...subscriber, phase })
   // Sort descending: highest priority first
-  subscribers.sort((a, b) => b.priority - a.priority)
-  ensureListener()
+  targetList.sort((a, b) => b.priority - a.priority)
+
+  syncListeners()
 }
 
 /**
- * Removes a subscriber by ID. Cleans up global window listener if no subscribers remain.
+ * Removes a subscriber by ID. Cleans up global window listeners if no subscribers remain.
  */
 export function unregisterWheelSubscriber(id: string): void {
-  const idx = subscribers.findIndex((s) => s.id === id)
-  if (idx !== -1) {
-    subscribers.splice(idx, 1)
-  }
-  checkCleanupListener()
+  removeFromList(captureSubscribers, id)
+  removeFromList(bubbleSubscribers, id)
+  syncListeners()
 }

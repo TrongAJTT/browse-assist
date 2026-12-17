@@ -1,4 +1,4 @@
-import { Keyboard } from "lucide-react"
+import { Keyboard } from "~components/icons"
 import type React from "react"
 
 import { openBrowserShortcutsPage } from "~core/shortcutsHelper"

@@ -8,7 +8,10 @@ import { escapeHtml } from "~core/escapeHtml"
 import { t } from "~core/i18n"
 import { copyToClipboard } from "~core/linkUtils"
 import { MESSAGE_TYPES } from "~core/messaging"
+import { createShadowHost } from "~core/shadowHost"
+import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import { extensionStorage } from "~core/storage"
+import { detectPageTheme } from "~core/themeDetect"
 import { showContentToast } from "~core/toast"
 import {
   DEFAULT_COLOR_PICKER_CONFIG,
@@ -30,7 +33,7 @@ let autoDismissTimeout: number | null = null
 // SVG Icons
 const EYE_DROPPER_ICON_SVG = `<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="m2 22 1-1h3l9-9"/><path d="M3 21v-3l9-9"/><path d="m15 6 3.4-3.4a2.1 2.1 0 1 1 3 3L18 9l.4.4a2.1 2.1 0 1 1-3 3l-3.8-3.8a2.1 2.1 0 1 1 3-3l.4.4Z"/></svg>`
 const COPY_ICON_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect width="14" height="14" x="8" y="8" rx="2" ry="2"/><path d="M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2"/></svg>`
-const CHECK_ICON_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="#34d399" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`
+const CHECK_ICON_SVG = `<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="var(--ba-success)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6 9 17l-5-5"/></svg>`
 const CLOSE_ICON_SVG = `<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M18 6 6 18"/><path d="m6 6 12 12"/></svg>`
 
 /**
@@ -74,18 +77,22 @@ function showPaletteModal(color: ColorHistoryItem): void {
 
   if (typeof document === "undefined" || !document.documentElement) return
 
-  hostElement = document.createElement("div")
-  hostElement.id = "browse-assist-color-palette-host"
-  hostElement.style.cssText = `
-    position: fixed;
-    z-index: 2147483647;
-    bottom: 24px;
-    right: 24px;
-    pointer-events: auto;
-  `
-  document.documentElement.appendChild(hostElement)
-
-  shadowRoot = hostElement.attachShadow({ mode: "closed" })
+  const theme = detectPageTheme("system")
+  const { host, shadow } = createShadowHost("browse-assist-color-palette-host", {
+    mode: "closed",
+    theme,
+    zIndex: OVERLAY_Z_INDEX.hud,
+    hostCssText: `
+      all: initial;
+      position: fixed;
+      z-index: ${OVERLAY_Z_INDEX.hud};
+      bottom: 24px;
+      right: 24px;
+      pointer-events: auto;
+    `
+  })
+  hostElement = host
+  shadowRoot = shadow
 
   const style = document.createElement("style")
   style.textContent = `
@@ -93,19 +100,19 @@ function showPaletteModal(color: ColorHistoryItem): void {
       box-sizing: border-box;
       margin: 0;
       padding: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: var(--ba-font-sans);
     }
     .palette-card {
       width: 270px;
-      background: rgba(15, 23, 42, 0.94);
-      border: 1px solid rgba(255, 255, 255, 0.14);
-      border-radius: 16px;
+      background: var(--ba-surface-glass);
+      border: 1px solid var(--ba-border);
+      border-radius: var(--ba-radius-xl);
       padding: 14px;
-      color: #f8fafc;
-      box-shadow: 0 20px 30px -10px rgba(0, 0, 0, 0.5), 0 10px 15px -5px rgba(0, 0, 0, 0.35);
-      backdrop-filter: blur(16px);
-      -webkit-backdrop-filter: blur(16px);
-      animation: slideIn 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      color: var(--ba-text-primary);
+      box-shadow: var(--ba-shadow-lg);
+      backdrop-filter: var(--ba-blur-lg);
+      -webkit-backdrop-filter: var(--ba-blur-lg);
+      animation: slideIn 0.22s var(--ba-ease-out);
     }
     @keyframes slideIn {
       from {
@@ -131,9 +138,9 @@ function showPaletteModal(color: ColorHistoryItem): void {
     .swatch {
       width: 28px;
       height: 28px;
-      border-radius: 8px;
-      border: 2px solid rgba(255, 255, 255, 0.25);
-      box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
+      border-radius: var(--ba-radius-md);
+      border: 2px solid var(--ba-border);
+      box-shadow: var(--ba-shadow-sm);
       flex-shrink: 0;
     }
     .title-text {
@@ -144,27 +151,27 @@ function showPaletteModal(color: ColorHistoryItem): void {
       font-size: 13px;
       font-weight: 700;
       letter-spacing: -0.01em;
-      color: #ffffff;
+      color: var(--ba-text-primary);
     }
     .subtitle {
       font-size: 10px;
-      color: #94a3b8;
+      color: var(--ba-text-muted);
     }
     .close-btn {
       background: transparent;
       border: none;
-      color: #94a3b8;
+      color: var(--ba-text-muted);
       cursor: pointer;
       padding: 4px;
-      border-radius: 6px;
+      border-radius: var(--ba-radius-sm);
       display: flex;
       align-items: center;
       justify-content: center;
       transition: all 0.15s ease;
     }
     .close-btn:hover {
-      background: rgba(255, 255, 255, 0.1);
-      color: #ffffff;
+      background: var(--ba-surface-hover);
+      color: var(--ba-text-primary);
     }
     .values-list {
       display: flex;
@@ -176,27 +183,27 @@ function showPaletteModal(color: ColorHistoryItem): void {
       align-items: center;
       justify-content: space-between;
       padding: 6px 10px;
-      background: rgba(30, 41, 59, 0.6);
-      border: 1px solid rgba(255, 255, 255, 0.08);
-      border-radius: 8px;
+      background: var(--ba-surface-subtle);
+      border: 1px solid var(--ba-border-subtle);
+      border-radius: var(--ba-radius-md);
       transition: all 0.15s ease;
     }
     .value-row:hover {
-      background: rgba(51, 65, 85, 0.8);
-      border-color: rgba(255, 255, 255, 0.18);
+      background: var(--ba-surface-hover);
+      border-color: var(--ba-border);
     }
     .format-label {
       font-size: 10px;
       font-weight: 700;
-      color: #818cf8;
+      color: var(--ba-accent-soft);
       letter-spacing: 0.04em;
       width: 32px;
     }
     .format-value {
-      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+      font-family: var(--ba-font-mono);
       font-size: 12px;
       font-weight: 600;
-      color: #f1f5f9;
+      color: var(--ba-text-primary);
       flex: 1;
       text-align: left;
       margin-left: 6px;
@@ -204,18 +211,18 @@ function showPaletteModal(color: ColorHistoryItem): void {
     .copy-btn {
       background: transparent;
       border: none;
-      color: #94a3b8;
+      color: var(--ba-text-muted);
       cursor: pointer;
       padding: 4px 6px;
-      border-radius: 6px;
+      border-radius: var(--ba-radius-sm);
       display: flex;
       align-items: center;
       justify-content: center;
       transition: all 0.15s ease;
     }
     .copy-btn:hover {
-      background: rgba(99, 102, 241, 0.25);
-      color: #a5b4fc;
+      background: var(--ba-accent-subtle);
+      color: var(--ba-accent-text);
     }
   `
 

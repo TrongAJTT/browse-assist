@@ -1,4 +1,4 @@
-import { Clock, Command, Link2, Maximize2, Ruler, Sparkles } from "lucide-react"
+import { Clock, Command, Link2, Maximize2, Pin, Ruler, Sparkles } from "~components/icons"
 import type React from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"
@@ -188,6 +188,18 @@ export const ImageHoverPreviewSettingsView: React.FC<
             {t("features.imageHoverPreview.settings.behavior")}
           </span>
           <div className="divide-y divide-border-divider">
+            <SettingToggleRow
+              icon={<Pin className="w-5 h-5 text-sky-400" />}
+              title={t("features.imageHoverPreview.settings.scrollToPin")}
+              description={t(
+                "features.imageHoverPreview.settings.scrollToPinDesc"
+              )}
+              enabled={currentConfig.enableScrollPin ?? true}
+              onToggle={(enableScrollPin) =>
+                updateConfig({ enableScrollPin })
+              }
+            />
+
             <SettingToggleRow
               icon={<Link2 className="w-5 h-5 text-cyan-400" />}
               title={t("features.imageHoverPreview.settings.previewImageLinks")}

@@ -156,4 +156,30 @@ describe("video-wheel-control content logic", () => {
     window.dispatchEvent(new Event("blur"))
     expect(video.playbackRate).toBe(1.25)
   })
+
+  it("short-circuits plain wheel events without hitting document.elementsFromPoint", () => {
+    const video = createMockVideo()
+    const elementsFromPointSpy = vi.mocked(document.elementsFromPoint)
+    activate({
+      ...DEFAULT_VIDEO_WHEEL_CONTROL_CONFIG,
+      enableVolume: true,
+      volumeModifier: "shift",
+      enableSpeed: true,
+      speedModifier: "alt",
+      enableSeek: true,
+      seekModifier: "ctrl+shift"
+    })
+
+    const plainWheel = new WheelEvent("wheel", {
+      deltaY: -100,
+      clientX: 100,
+      clientY: 100,
+      bubbles: true,
+      cancelable: true
+    })
+    video.dispatchEvent(plainWheel)
+
+    expect(plainWheel.defaultPrevented).toBe(false)
+    expect(elementsFromPointSpy).not.toHaveBeenCalled()
+  })
 })

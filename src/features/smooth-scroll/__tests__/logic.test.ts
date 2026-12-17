@@ -1,10 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
+import {
+  registerWheelSubscriber,
+  unregisterWheelSubscriber
+} from "~core/wheelDispatcher"
 import { SMOOTH_SCROLL_PRESETS } from "~core/types"
 import { activate, deactivate, updateSmoothScrollConfig } from "../logic"
 
 describe("smooth-scroll content logic", () => {
-  let scrollToMock: ReturnType<typeof vi.fn>
+  let scrollToMock: ReturnType<typeof vi.spyOn>
   let rafCallback: FrameRequestCallback | null = null
 
   function setPageScrollMetrics({
@@ -38,16 +42,21 @@ describe("smooth-scroll content logic", () => {
     document.body.innerHTML = ""
     setPageScrollMetrics()
 
-    scrollToMock = vi.fn(({ top }: ScrollToOptions) => {
-      if (typeof top === "number") {
-        Object.defineProperty(window, "scrollY", {
-          value: top,
-          configurable: true,
-          writable: true
-        })
-      }
-    })
-    window.scrollTo = scrollToMock
+    scrollToMock = vi
+      .spyOn(window, "scrollTo")
+      .mockImplementation((optionsOrX?: ScrollToOptions | number) => {
+        if (
+          optionsOrX &&
+          typeof optionsOrX === "object" &&
+          typeof optionsOrX.top === "number"
+        ) {
+          Object.defineProperty(window, "scrollY", {
+            value: optionsOrX.top,
+            configurable: true,
+            writable: true
+          })
+        }
+      })
 
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
       rafCallback = cb
@@ -177,5 +186,44 @@ describe("smooth-scroll content logic", () => {
       top: expect.closeTo(10.8, 5),
       behavior: "instant"
     })
+  })
+
+  it("yields to page preventDefault() in smart mode via bubble phase", () => {
+    document.body.innerHTML = `<div id="map-widget"></div>`
+    const widget = document.getElementById("map-widget")!
+    widget.addEventListener("wheel", (e) => e.preventDefault())
+
+    activate({ ...SMOOTH_SCROLL_PRESETS.balanced, interceptionMode: "smart" })
+
+    const wheelEvent = new WheelEvent("wheel", {
+      deltaY: 100,
+      bubbles: true,
+      cancelable: true
+    })
+    widget.dispatchEvent(wheelEvent)
+
+    expect(wheelEvent.defaultPrevented).toBe(true)
+    expect(rafCallback).toBeNull()
+  })
+
+  it("does not animate when a higher-priority wheelDispatcher subscriber consumes the event", () => {
+    registerWheelSubscriber({
+      id: "test-high-priority",
+      priority: 50,
+      handler: () => true
+    })
+    activate({ ...SMOOTH_SCROLL_PRESETS.balanced, interceptionMode: "aggressive" })
+
+    const wheelEvent = new WheelEvent("wheel", {
+      deltaY: 100,
+      bubbles: true,
+      cancelable: true
+    })
+    window.dispatchEvent(wheelEvent)
+
+    expect(wheelEvent.defaultPrevented).toBe(true)
+    expect(rafCallback).toBeNull()
+
+    unregisterWheelSubscriber("test-high-priority")
   })
 })

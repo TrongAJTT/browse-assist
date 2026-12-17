@@ -5,6 +5,10 @@
  */
 
 import { SMOOTH_SCROLL_PRESETS, type SmoothScrollConfig } from "~core/types"
+import {
+  registerWheelSubscriber,
+  unregisterWheelSubscriber
+} from "~core/wheelDispatcher"
 
 let isActive = false
 
@@ -33,6 +37,11 @@ const scrollableContainerCache = new WeakMap<Element, Element | Window>()
  * Result is stable for any given element subtree so we never need to re-compute.
  */
 const interactiveSurfaceCache = new WeakMap<Element, boolean>()
+
+/**
+ * Cache: target element → whether it belongs to a CSS Scroll Snap container or short-video feed.
+ */
+const scrollSnapCache = new WeakMap<Element, boolean>()
 
 // ---------------------------------------------------------------------------
 // Static constants hoisted out of per-event paths
@@ -76,7 +85,15 @@ function getScrollableContainer(target: EventTarget | null): Element | Window {
   }
 
   const cached = scrollableContainerCache.get(target)
-  if (cached !== undefined) return cached
+  if (cached !== undefined) {
+    if (!(cached instanceof Element)) return cached
+    if (
+      document.contains(cached) &&
+      cached.scrollHeight > cached.clientHeight
+    ) {
+      return cached
+    }
+  }
 
   let node: Element | null = target
   while (node && node !== document.body && node !== document.documentElement) {
@@ -214,6 +231,19 @@ function isScrollSnapContainer(
   container: Element | Window,
   target: EventTarget | null
 ): boolean {
+  const cacheKey =
+    target instanceof Element
+      ? target
+      : container === window
+        ? document.documentElement
+        : (container as Element)
+
+  if (cacheKey) {
+    const cached = scrollSnapCache.get(cacheKey)
+    if (cached !== undefined) return cached
+  }
+
+  let isSnap = false
   const el =
     container === window ? document.documentElement : (container as Element)
 
@@ -221,29 +251,34 @@ function isScrollSnapContainer(
     const style = window.getComputedStyle(el)
     const snapType = style.scrollSnapType
     if (snapType && snapType !== "none") {
-      return true
+      isSnap = true
     }
   }
 
-  if (container === window && document.body) {
+  if (!isSnap && container === window && document.body) {
     const bodyStyle = window.getComputedStyle(document.body)
     const bodySnap = bodyStyle.scrollSnapType
     if (bodySnap && bodySnap !== "none") {
-      return true
+      isSnap = true
     }
   }
 
   // Fallback for well-known short-video feeds and snap containers
   if (
+    !isSnap &&
     target instanceof Element &&
     target.closest(
       "ytd-shorts, #shorts-container, [is-shorts], [data-e2e='recommend-list-item-container']"
     ) !== null
   ) {
-    return true
+    isSnap = true
   }
 
-  return false
+  if (cacheKey) {
+    scrollSnapCache.set(cacheKey, isSnap)
+  }
+
+  return isSnap
 }
 
 // ---------------------------------------------------------------------------
@@ -253,18 +288,18 @@ function isScrollSnapContainer(
 /**
  * Wheel event listener.
  */
-function onWheel(event: WheelEvent): void {
+function onWheel(event: WheelEvent): boolean {
   // In smart mode, respect website's own default-prevention
   if (
     activeConfig.interceptionMode !== "aggressive" &&
     event.defaultPrevented
   ) {
-    return
+    return false
   }
 
   // Do not intercept if modifier keys are pressed (let mouse-zoom or browser pinch-zoom handle it)
   if (event.ctrlKey || event.altKey || event.shiftKey) {
-    return
+    return false
   }
 
   // Bypass precision touchpad small-delta events when ignoreTouchpad is enabled
@@ -274,12 +309,12 @@ function onWheel(event: WheelEvent): void {
     Math.abs(event.deltaY) > 0 &&
     Math.abs(event.deltaY) < 40
   ) {
-    return
+    return false
   }
 
   // Only handle pure vertical scrolling
   if (Math.abs(event.deltaX) > Math.abs(event.deltaY)) {
-    return
+    return false
   }
 
   // In smart mode, skip canvases / interactive graphic applications (Konva, Figma, Maps, Code editors)
@@ -288,7 +323,7 @@ function onWheel(event: WheelEvent): void {
     activeConfig.interceptionMode !== "aggressive" &&
     isInteractiveSurface(event.target)
   ) {
-    return
+    return false
   }
 
   const container = getScrollableContainer(event.target)
@@ -297,13 +332,13 @@ function onWheel(event: WheelEvent): void {
 
   // If container cannot be scrolled, allow default
   if (maxPos <= 0) {
-    return
+    return false
   }
 
   // Bypass containers utilizing CSS Scroll Snap or video feeds (e.g. YouTube Shorts, TikTok, Reels)
   // Intercepting scroll here breaks native snap gestures and causes snap-back jitter
   if (isScrollSnapContainer(container, event.target)) {
-    return
+    return false
   }
 
   // Normalize deltaY: LINE mode (deltaMode=1) → multiply by ~20px; PAGE mode (2) → viewport height
@@ -318,10 +353,8 @@ function onWheel(event: WheelEvent): void {
 
   // If user scrolls up at top boundary or down at bottom boundary, don't hijack
   if ((currentPos <= 0 && delta < 0) || (currentPos >= maxPos && delta > 0)) {
-    return
+    return false
   }
-
-  event.preventDefault()
 
   // If switching containers mid-scroll, reset current position
   if (container !== currentTargetElement || animationFrameId === null) {
@@ -337,6 +370,8 @@ function onWheel(event: WheelEvent): void {
     window.dispatchEvent(new CustomEvent("browse-assist:smooth-scroll-start"))
     animationFrameId = window.requestAnimationFrame(updateScroll)
   }
+
+  return true
 }
 
 // ---------------------------------------------------------------------------
@@ -435,17 +470,12 @@ function onKeyDown(event: KeyboardEvent): void {
   }
 }
 
-let registeredCapture = false
-
-function attachWheelListener(useCapture: boolean): void {
-  if (typeof window === "undefined") return
-  if (registeredCapture !== useCapture) {
-    window.removeEventListener("wheel", onWheel, registeredCapture)
-  }
-  registeredCapture = useCapture
-  window.addEventListener("wheel", onWheel, {
-    passive: false,
-    capture: useCapture
+function syncWheelSubscriber(): void {
+  registerWheelSubscriber({
+    id: "smooth-scroll",
+    priority: 10,
+    phase: activeConfig.interceptionMode === "aggressive" ? "capture" : "bubble",
+    handler: onWheel
   })
 }
 
@@ -471,7 +501,7 @@ export function updateSmoothScrollConfig(
       config.interceptionMode &&
       config.interceptionMode !== prevMode
     ) {
-      attachWheelListener(config.interceptionMode === "aggressive")
+      syncWheelSubscriber()
     }
   }
 }
@@ -487,8 +517,7 @@ export function activate(config?: SmoothScrollConfig): void {
   if (isActive || typeof window === "undefined") return
   isActive = true
 
-  const useCapture = activeConfig.interceptionMode === "aggressive"
-  attachWheelListener(useCapture)
+  syncWheelSubscriber()
 
   window.addEventListener("mousedown", cancelAnimation, { passive: true })
   window.addEventListener("keydown", onKeyDown, { passive: false })
@@ -504,7 +533,7 @@ export function deactivate(): void {
   isActive = false
 
   cancelAnimation()
-  window.removeEventListener("wheel", onWheel, registeredCapture)
+  unregisterWheelSubscriber("smooth-scroll")
   window.removeEventListener("mousedown", cancelAnimation)
   window.removeEventListener("keydown", onKeyDown)
   window.removeEventListener("touchstart", cancelAnimation)

@@ -1,50 +1,32 @@
-import { useCallback, useEffect, useMemo } from "react"
+import { useContext, useMemo } from "react"
 
-import { useStorage } from "@plasmohq/storage/hook"
-
+import { I18nContext, type I18nContextValue } from "~core/i18nContext"
 import {
-  resolveLocale,
-  setLocale,
+  getCurrentLocale,
   translateFor,
   type TranslationKey
-} from "~core/i18n"
-import {
-  DEFAULT_SETTINGS,
-  STORAGE_KEYS,
-  type FeatureSettings,
-  type SupportedLocale
-} from "~core/types"
+} from "~core/i18nUi"
+
+function standaloneTranslate(
+  key: TranslationKey,
+  params?: Record<string, string | number>
+): string {
+  return translateFor(getCurrentLocale(), key, params)
+}
 
 /**
  * React hook for localized UI components.
- * Subscribes to settings.language in @plasmohq/storage and binds t() to the resolved locale.
+ * Reads from the centralized I18nProvider context when mounted inside Popup or Options,
+ * with a lightweight zero-watcher fallback for isolated component renders/tests.
  */
-export function useI18n(): {
-  t: (key: TranslationKey, params?: Record<string, string | number>) => string
-  locale: SupportedLocale
-} {
-  const [settings] = useStorage<FeatureSettings>(
-    STORAGE_KEYS.SETTINGS,
-    DEFAULT_SETTINGS
+export function useI18n(): I18nContextValue {
+  const ctx = useContext(I18nContext)
+  return useMemo<I18nContextValue>(
+    () =>
+      ctx ?? {
+        t: standaloneTranslate,
+        locale: getCurrentLocale()
+      },
+    [ctx]
   )
-
-  const language = settings?.language ?? "auto"
-  const locale = useMemo(() => setLocale(language), [language]) ?? resolveLocale(language)
-
-  const boundT = useCallback(
-    (key: TranslationKey, params?: Record<string, string | number>) =>
-      translateFor(locale, key, params),
-    [locale]
-  )
-
-  useEffect(() => {
-    if (typeof document !== "undefined") {
-      document.documentElement.lang = locale.replace("_", "-")
-    }
-  }, [locale])
-
-  return {
-    t: boundT,
-    locale
-  }
 }

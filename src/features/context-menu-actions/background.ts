@@ -31,6 +31,15 @@ type MenuItemId = (typeof MENU_ITEMS)[keyof typeof MENU_ITEMS]
 const registeredMenuIds = new Set<string>()
 let isUpdating = false
 let pendingUpdate: { masterEnabled: boolean; config: ContextMenuActionsConfig } | null = null
+let lastAppliedWatchSignature: string | null = null
+
+function buildWatchSignature(
+  masterEnabled: boolean,
+  config: ContextMenuActionsConfig,
+  locale: string
+): string {
+  return JSON.stringify([masterEnabled, locale, config])
+}
 
 /**
  * Resolves the active contextMenus / menus API across Chromium and Gecko (Firefox).
@@ -215,13 +224,18 @@ async function syncMenusFromStorage(): Promise<void> {
   const settings = await extensionStorage.get<FeatureSettings>(
     STORAGE_KEYS.SETTINGS
   )
-  setLocale(settings?.language ?? "auto")
+  const resolvedLocale = setLocale(settings?.language ?? "auto")
   const isMasterEnabled =
     settings?.contextMenuActions ?? DEFAULT_SETTINGS.contextMenuActions
   const config =
     settings?.contextMenuActionsConfig ??
     DEFAULT_SETTINGS.contextMenuActionsConfig
 
+  lastAppliedWatchSignature = buildWatchSignature(
+    isMasterEnabled,
+    config,
+    resolvedLocale
+  )
   await updateContextMenus(isMasterEnabled, config)
 }
 
@@ -231,6 +245,8 @@ async function syncMenusFromStorage(): Promise<void> {
 export async function initContextMenuActionsBackground(): Promise<void> {
   const menusApi = getMenusApi()
   if (!menusApi) return
+
+  lastAppliedWatchSignature = null
 
   // Initial sync
   await syncMenusFromStorage()
@@ -249,16 +265,26 @@ export async function initContextMenuActionsBackground(): Promise<void> {
     chrome.runtime.onStartup.addListener(syncMenusFromStorage)
   }
 
-  // Watch for toggle & config updates from popup
+  // Watch for toggle, config, or locale updates from popup
   extensionStorage.watch({
     [STORAGE_KEYS.SETTINGS]: (change) => {
       const nextSettings = change.newValue as FeatureSettings | undefined
-      setLocale(nextSettings?.language ?? "auto")
+      const nextLocale = setLocale(nextSettings?.language ?? "auto")
       const nextMaster =
         nextSettings?.contextMenuActions ?? DEFAULT_SETTINGS.contextMenuActions
       const nextConfig =
         nextSettings?.contextMenuActionsConfig ??
         DEFAULT_SETTINGS.contextMenuActionsConfig
+
+      const nextSignature = buildWatchSignature(
+        nextMaster,
+        nextConfig,
+        nextLocale
+      )
+      if (nextSignature === lastAppliedWatchSignature) {
+        return
+      }
+      lastAppliedWatchSignature = nextSignature
 
       updateContextMenus(nextMaster, nextConfig).catch(() => {})
     }

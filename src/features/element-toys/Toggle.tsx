@@ -1,4 +1,4 @@
-import { Zap } from "lucide-react"
+import { Zap } from "~components/icons"
 import type React from "react"
 import { useEffect, useState } from "react"
 

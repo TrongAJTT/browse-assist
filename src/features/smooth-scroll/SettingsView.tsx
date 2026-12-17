@@ -1,4 +1,4 @@
-import { Feather, Gauge, Keyboard, Laptop, ShieldAlert, Sliders, Zap } from "lucide-react"
+import { Feather, Gauge, Keyboard, Laptop, ShieldAlert, Sliders, Zap } from "~components/icons"
 import type React from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"

@@ -1,4 +1,4 @@
-import { ZoomIn } from "lucide-react"
+import { ZoomIn } from "~components/icons"
 import type React from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"

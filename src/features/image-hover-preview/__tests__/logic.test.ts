@@ -199,7 +199,7 @@ describe("image-hover-preview content logic", () => {
     previewImg.onload?.(new Event("load"))
 
     const card = capturedShadowRoot!.querySelector(".ihp-card") as HTMLElement
-    const style = capturedShadowRoot!.querySelector("style")!
+    const style = capturedShadowRoot!.querySelector('style:not([data-ba-base="true"])')!
     expect(card.classList.contains("ihp-visible")).toBe(true)
     expect(card.dataset.animation).toBe("slide")
     expect(style.textContent).toContain("@keyframes ihp-zoom-in")
@@ -265,5 +265,220 @@ describe("image-hover-preview content logic", () => {
     previewImg.onload?.(new Event("load"))
     expect(card.dataset.animation).toBe("zoom")
     expect(animateSpy).toHaveBeenCalledTimes(1)
+  })
+
+  it("escalates to pinned mode on first wheel without zooming, then supports zoom/pan and stays open on hover/scroll/keyup", () => {
+    document.body.innerHTML = `
+      <img id="thumb1" src="https://example.com/one.jpg" />
+      <img id="thumb2" src="https://example.com/two.jpg" />
+    `
+    const thumb1 = document.getElementById("thumb1") as HTMLImageElement
+    const thumb2 = document.getElementById("thumb2") as HTMLImageElement
+    thumb1.getBoundingClientRect = () =>
+      ({ width: 100, height: 80, top: 20, left: 20 }) as DOMRect
+    thumb2.getBoundingClientRect = () =>
+      ({ width: 100, height: 80, top: 200, left: 20 }) as DOMRect
+
+    activate({
+      ...DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG,
+      triggerModifier: "shift",
+      delayMs: 0,
+      enableScrollPin: true
+    })
+
+    // Show preview for thumb1
+    thumb1.dispatchEvent(
+      new MouseEvent("mouseover", {
+        bubbles: true,
+        shiftKey: true,
+        clientX: 50,
+        clientY: 50
+      })
+    )
+
+    const card = capturedShadowRoot!.querySelector(".ihp-card") as HTMLElement
+    const previewImg = capturedShadowRoot!.querySelector(
+      ".ihp-img"
+    ) as HTMLImageElement
+    const zoomBadge = capturedShadowRoot!.querySelector(
+      ".ihp-zoom-badge"
+    ) as HTMLElement
+
+    Object.defineProperty(previewImg, "naturalWidth", {
+      value: 800,
+      configurable: true
+    })
+    Object.defineProperty(previewImg, "naturalHeight", {
+      value: 600,
+      configurable: true
+    })
+    previewImg.onload?.(new Event("load"))
+
+    // 1st wheel triggers Pinned mode WITHOUT zooming
+    const firstWheel = new WheelEvent("wheel", {
+      deltaY: -100,
+      shiftKey: true,
+      clientX: 50,
+      clientY: 50,
+      bubbles: true,
+      cancelable: true
+    })
+    window.dispatchEvent(firstWheel)
+    expect(firstWheel.defaultPrevented).toBe(true)
+    expect(card.classList.contains("ihp-pinned")).toBe(true)
+    expect(zoomBadge.classList.contains("ihp-zoom-visible")).toBe(false)
+
+    // Releasing Shift, hovering another image, or scrolling page must NOT hide pinned panel
+    window.dispatchEvent(
+      new KeyboardEvent("keyup", { key: "Shift", shiftKey: false, bubbles: true })
+    )
+    thumb1.dispatchEvent(
+      new MouseEvent("mouseout", { bubbles: true, relatedTarget: thumb2 })
+    )
+    thumb2.dispatchEvent(
+      new MouseEvent("mouseover", { bubbles: true, shiftKey: true })
+    )
+    window.dispatchEvent(new Event("scroll"))
+    expect(card.classList.contains("ihp-visible")).toBe(true)
+    expect(previewImg.src).toBe("https://example.com/one.jpg")
+
+    // Advance past pin cooldown, then scroll inside viewport to zoom in
+    vi.advanceTimersByTime(200)
+    const cardLeft = parseFloat(card.style.left)
+    const cardTop = parseFloat(card.style.top)
+    const zoomWheel = new WheelEvent("wheel", {
+      deltaY: -100,
+      clientX: cardLeft + 50,
+      clientY: cardTop + 50,
+      bubbles: true,
+      cancelable: true
+    })
+    window.dispatchEvent(zoomWheel)
+    expect(zoomWheel.defaultPrevented).toBe(true)
+    expect(card.dataset.zoomed).toBe("true")
+    expect(zoomBadge.textContent).toBe("118%")
+
+    // Click inside card does NOT close pinned panel
+    window.dispatchEvent(
+      new MouseEvent("mousedown", {
+        button: 0,
+        clientX: cardLeft + 20,
+        clientY: cardTop + 20,
+        bubbles: true
+      })
+    )
+    expect(card.classList.contains("ihp-visible")).toBe(true)
+
+    // Pressing Shift again (after having released it) closes pinned panel
+    window.dispatchEvent(
+      new KeyboardEvent("keydown", {
+        key: "Shift",
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true
+      })
+    )
+    expect(card.classList.contains("ihp-visible")).toBe(false)
+    expect(card.classList.contains("ihp-pinned")).toBe(false)
+  })
+
+  it("closes pinned panel when clicking outside or pressing Escape, and respects enableScrollPin=false", () => {
+    document.body.innerHTML = `<img id="thumb" src="https://example.com/close.jpg" />`
+    const thumb = document.getElementById("thumb") as HTMLImageElement
+    thumb.getBoundingClientRect = () =>
+      ({ width: 100, height: 80, top: 20, left: 20 }) as DOMRect
+
+    activate({
+      ...DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG,
+      triggerModifier: "shift",
+      delayMs: 0,
+      enableScrollPin: true
+    })
+
+    thumb.dispatchEvent(
+      new MouseEvent("mouseover", {
+        bubbles: true,
+        shiftKey: true,
+        clientX: 40,
+        clientY: 40
+      })
+    )
+    const card = capturedShadowRoot!.querySelector(".ihp-card") as HTMLElement
+    const previewImg = capturedShadowRoot!.querySelector(
+      ".ihp-img"
+    ) as HTMLImageElement
+    Object.defineProperty(previewImg, "naturalWidth", {
+      value: 800,
+      configurable: true
+    })
+    Object.defineProperty(previewImg, "naturalHeight", {
+      value: 600,
+      configurable: true
+    })
+    previewImg.onload?.(new Event("load"))
+
+    window.dispatchEvent(
+      new WheelEvent("wheel", {
+        deltaY: -100,
+        shiftKey: true,
+        bubbles: true,
+        cancelable: true
+      })
+    )
+    expect(card.classList.contains("ihp-pinned")).toBe(true)
+
+    // Outside click closes pinned panel
+    window.dispatchEvent(
+      new MouseEvent("mousedown", {
+        button: 0,
+        clientX: 0,
+        clientY: 0,
+        bubbles: true
+      })
+    )
+    expect(card.classList.contains("ihp-visible")).toBe(false)
+
+    // Re-open with enableScrollPin: false -> wheel should NOT pin
+    deactivate()
+    activate(
+      {
+        ...DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG,
+        triggerModifier: "shift",
+        delayMs: 0,
+        enableScrollPin: false
+      },
+      "light"
+    )
+    thumb.dispatchEvent(
+      new MouseEvent("mouseover", {
+        bubbles: true,
+        shiftKey: true,
+        clientX: 40,
+        clientY: 40
+      })
+    )
+    const card2 = capturedShadowRoot!.querySelector(".ihp-card") as HTMLElement
+    const previewImg2 = capturedShadowRoot!.querySelector(
+      ".ihp-img"
+    ) as HTMLImageElement
+    Object.defineProperty(previewImg2, "naturalWidth", {
+      value: 800,
+      configurable: true
+    })
+    Object.defineProperty(previewImg2, "naturalHeight", {
+      value: 600,
+      configurable: true
+    })
+    previewImg2.onload?.(new Event("load"))
+    expect(card2.dataset.theme).toBe("light")
+    const unpinnedWheel = new WheelEvent("wheel", {
+      deltaY: -100,
+      shiftKey: true,
+      bubbles: true,
+      cancelable: true
+    })
+    window.dispatchEvent(unpinnedWheel)
+    expect(unpinnedWheel.defaultPrevented).toBe(false)
+    expect(card2.classList.contains("ihp-pinned")).toBe(false)
   })
 })

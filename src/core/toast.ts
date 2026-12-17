@@ -4,7 +4,10 @@
  * custom SVG icons, positioning, dark/light responsiveness, and animated dismissals.
  */
 
-import { createShadowHost } from "./shadowHost"
+import { escapeHtml } from "./escapeHtml"
+import { applyShadowTheme, createShadowHost } from "./shadowHost"
+import { OVERLAY_Z_INDEX } from "./shadowTokens"
+import { detectPageTheme } from "./themeDetect"
 
 export type ToastType = "info" | "success" | "warning" | "error"
 export type ToastPosition =
@@ -52,28 +55,28 @@ const TYPE_COLORS: Record<
   }
 > = {
   info: {
-    iconColor: "#818cf8", // indigo-400
-    borderColor: "rgba(99, 102, 241, 0.35)",
-    badgeBg: "rgba(99, 102, 241, 0.2)",
-    badgeColor: "#a5b4fc"
+    iconColor: "var(--ba-info)",
+    borderColor: "var(--ba-info-border)",
+    badgeBg: "var(--ba-info-subtle)",
+    badgeColor: "var(--ba-info-text)"
   },
   success: {
-    iconColor: "#34d399", // emerald-400
-    borderColor: "rgba(52, 211, 153, 0.35)",
-    badgeBg: "rgba(16, 185, 129, 0.2)",
-    badgeColor: "#6ee7b7"
+    iconColor: "var(--ba-success)",
+    borderColor: "var(--ba-success-border)",
+    badgeBg: "var(--ba-success-subtle)",
+    badgeColor: "var(--ba-success-text)"
   },
   warning: {
-    iconColor: "#fbbf24", // amber-400
-    borderColor: "rgba(251, 191, 36, 0.35)",
-    badgeBg: "rgba(245, 158, 11, 0.2)",
-    badgeColor: "#fde68a"
+    iconColor: "var(--ba-warning)",
+    borderColor: "var(--ba-warning-border)",
+    badgeBg: "var(--ba-warning-subtle)",
+    badgeColor: "var(--ba-warning-text)"
   },
   error: {
-    iconColor: "#f87171", // red-400
-    borderColor: "rgba(248, 113, 113, 0.35)",
-    badgeBg: "rgba(239, 68, 68, 0.2)",
-    badgeColor: "#fca5a5"
+    iconColor: "var(--ba-danger)",
+    borderColor: "var(--ba-danger-border)",
+    badgeBg: "var(--ba-danger-subtle)",
+    badgeColor: "var(--ba-danger-text)"
   }
 }
 
@@ -163,6 +166,8 @@ export function showContentToast(options: ShowToastOptions): void {
     duration = 1800
   } = options
 
+  const theme = detectPageTheme("system")
+
   // Ensure singleton element attached inside an isolated Shadow DOM host
   if (
     !activeToastHost ||
@@ -172,36 +177,41 @@ export function showContentToast(options: ShowToastOptions): void {
     if (activeToastHost && activeToastHost.parentNode) {
       activeToastHost.parentNode.removeChild(activeToastHost)
     }
-    const { host, shadow } = createShadowHost("browse-assist-toast-host")
+    const { host, shadow } = createShadowHost("browse-assist-toast-host", {
+      zIndex: OVERLAY_Z_INDEX.hud,
+      theme
+    })
     activeToastHost = host
 
     activeToastElement = document.createElement("div")
     activeToastElement.id = "browse-assist-toast"
     activeToastElement.style.cssText = `
       position: fixed;
-      z-index: 2147483647;
+      z-index: ${OVERLAY_Z_INDEX.hud};
       display: inline-flex;
       align-items: center;
       gap: 10px;
       padding: 7px 10px;
-      border-radius: 12px;
-      background: rgba(15, 23, 42, 0.92);
-      color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+      border-radius: var(--ba-radius-lg);
+      background: var(--ba-surface-glass);
+      color: var(--ba-text-primary);
+      font-family: var(--ba-font-sans);
       font-size: 12px;
       font-weight: 500;
       letter-spacing: 0.01em;
       line-height: 1.4;
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.45), 0 8px 10px -6px rgba(0, 0, 0, 0.35);
-      border: 1px solid rgba(255, 255, 255, 0.12);
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
+      box-shadow: var(--ba-shadow-md);
+      border: 1px solid var(--ba-border);
+      backdrop-filter: var(--ba-blur-sm);
+      -webkit-backdrop-filter: var(--ba-blur-sm);
       pointer-events: none;
       user-select: none;
       white-space: nowrap;
-      transition: opacity 0.22s cubic-bezier(0.16, 1, 0.3, 1), transform 0.22s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: opacity 0.22s var(--ba-ease-out), transform 0.22s var(--ba-ease-out);
     `
     shadow.appendChild(activeToastElement)
+  } else {
+    applyShadowTheme(activeToastHost, theme)
   }
 
   const colors = TYPE_COLORS[type] || TYPE_COLORS.info
@@ -215,7 +225,7 @@ export function showContentToast(options: ShowToastOptions): void {
     ? `<span style="
         margin-left: 2px;
         padding: 1px 7px;
-        border-radius: 9999px;
+        border-radius: var(--ba-radius-pill);
         background: ${colors.badgeBg};
         color: ${colors.badgeColor};
         font-size: 11px;
@@ -229,7 +239,7 @@ export function showContentToast(options: ShowToastOptions): void {
       ${renderedIcon}
     </span>
     <span style="display:inline-flex;align-items:center;gap:6px;">
-      <span style="color:#f8fafc;font-weight:500;">${escapeHtml(message)}</span>
+      <span style="color:var(--ba-text-primary);font-weight:500;">${escapeHtml(message)}</span>
       ${detailBadge}
     </span>
   `
@@ -263,13 +273,4 @@ export function removeContentToast(): void {
   }
   activeToastHost = null
   activeToastElement = null
-}
-
-function escapeHtml(str: string): string {
-  return str
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .replace(/"/g, "&quot;")
-    .replace(/'/g, "&#039;")
 }

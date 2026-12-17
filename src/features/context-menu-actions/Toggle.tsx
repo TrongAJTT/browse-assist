@@ -1,11 +1,10 @@
-import { Link2 } from "lucide-react"
+import { Link2 } from "~components/icons"
 import type React from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"
 
 import { ToggleSwitch } from "~components/ToggleSwitch"
 import { getLocalizedFeatureMeta } from "~core/featureCatalog"
-import { useI18n } from "~core/useI18n"
 import {
   DEFAULT_SETTINGS,
   STORAGE_KEYS,
@@ -22,7 +21,6 @@ interface ContextMenuActionsToggleProps {
 export const ContextMenuActionsToggle: React.FC<ContextMenuActionsToggleProps> = ({
   onConfigure
 }) => {
-  const { t } = useI18n()
   const meta = getLocalizedFeatureMeta("contextMenuActions")
   const [settings, setSettings] = useStorage<FeatureSettings>(
     STORAGE_KEYS.SETTINGS,
@@ -51,9 +49,7 @@ export const ContextMenuActionsToggle: React.FC<ContextMenuActionsToggleProps> =
     config.copySelectionQuote ?? true
   ].filter(Boolean).length
 
-  const badgeText = t("features.contextMenuActions.activeCount", {
-    count: activeCount
-  })
+  const badgeText = `${activeCount}/6`
 
   return (
     <ToggleSwitch

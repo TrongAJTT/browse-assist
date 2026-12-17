@@ -14,7 +14,8 @@ module.exports = {
           surface: "var(--bg-surface)",
           "surface-hover": "var(--bg-surface-hover)",
           elevated: "var(--bg-elevated)",
-          glass: "var(--bg-glass)"
+          glass: "var(--bg-glass)",
+          backdrop: "var(--bg-backdrop)"
         },
         border: {
           subtle: "var(--border-subtle)",
@@ -28,10 +29,25 @@ module.exports = {
           faint: "var(--text-faint)"
         },
         accent: {
-          DEFAULT: "var(--accent-primary)",
+          DEFAULT: "rgb(var(--accent-primary-rgb) / <alpha-value>)",
           hover: "var(--accent-hover)",
           subtle: "var(--accent-subtle)",
           glow: "var(--accent-glow)"
+        },
+        status: {
+          danger: "var(--color-danger)",
+          "danger-hover": "var(--color-danger-hover)",
+          "danger-subtle": "var(--color-danger-subtle)",
+          "danger-border": "var(--color-danger-border)",
+          success: "var(--color-success)",
+          "success-subtle": "var(--color-success-subtle)",
+          "success-border": "var(--color-success-border)",
+          warning: "var(--color-warning)",
+          "warning-subtle": "var(--color-warning-subtle)",
+          "warning-border": "var(--color-warning-border)",
+          info: "var(--color-info)",
+          "info-subtle": "var(--color-info-subtle)",
+          "info-border": "var(--color-info-border)"
         }
       },
       fontFamily: {

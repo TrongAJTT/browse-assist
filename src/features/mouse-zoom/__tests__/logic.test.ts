@@ -14,15 +14,14 @@ import { DEFAULT_MOUSE_ZOOM_CONFIG } from "~core/types"
 import { activate, deactivate, resetZoom } from "../logic"
 
 describe("mouse-zoom content logic", () => {
-  let scrollToMock: ReturnType<typeof vi.fn>
+  let scrollToMock: ReturnType<typeof vi.spyOn>
 
   beforeEach(() => {
     vi.clearAllMocks()
     document.body.innerHTML = ""
     document.body.style.removeProperty("zoom")
 
-    scrollToMock = vi.fn()
-    window.scrollTo = scrollToMock
+    scrollToMock = vi.spyOn(window, "scrollTo").mockImplementation(() => {})
   })
 
   afterEach(() => {

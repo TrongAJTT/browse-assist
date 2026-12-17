@@ -1,10 +1,10 @@
-import { ExternalLink } from "lucide-react"
+import { ExternalLink } from "~components/icons"
 import type React from "react"
 
 import { SubSettingsLayout } from "~components/SubSettingsLayout"
 import { AppIcon } from "~core/assets"
 import { APP_INFO } from "~core/constants"
-import type { TranslationKey } from "~core/i18n"
+import type { TranslationKey } from "~core/i18nUi"
 import { useI18n } from "~core/useI18n"
 
 interface AboutViewProps {
@@ -19,7 +19,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack }) => {
       <div className="flex flex-col space-y-4 text-content-secondary">
         {/* Header summary */}
         <div className="flex items-center gap-3">
-          <AppIcon className="w-12 h-12 rounded-xl object-contain shadow-md shadow-accent-glow ring-1 ring-white/10 shrink-0" />
+          <AppIcon className="w-12 h-12 rounded-xl object-contain shadow-md shadow-accent-glow ring-1 ring-border-subtle shrink-0" />
           <div className="min-w-0 flex-1">
             <div className="flex items-center gap-2">
               <h2 className="text-sm font-bold text-content-primary tracking-tight">
@@ -36,20 +36,28 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack }) => {
         {/* Project Links */}
         <div className="space-y-1.5">
           <span className="section-header">{t("about.projectAndLegal")}</span>
-          <div className="grid grid-cols-3 gap-2 text-xs">
+          <div className="grid grid-cols-2 gap-2 text-xs">
             <a
               href={APP_INFO.homePageUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between p-2.5 rounded-xl bg-app-surface hover:bg-app-card border border-border-subtle hover:border-accent/40 transition-all text-content-primary group">
+              className="flex items-center justify-between p-2.5 rounded-xl bg-app-surface hover:bg-app-surface-hover border border-border-subtle hover:border-accent/40 transition-all text-content-primary group">
               <span className="font-medium truncate">{t("about.homePage")}</span>
+              <ExternalLink className="w-3 h-3 text-content-muted group-hover:text-accent shrink-0 ml-1" />
+            </a>
+            <a
+              href={APP_INFO.changelogUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="flex items-center justify-between p-2.5 rounded-xl bg-app-surface hover:bg-app-surface-hover border border-border-subtle hover:border-accent/40 transition-all text-content-primary group">
+              <span className="font-medium truncate">{t("about.changelog")}</span>
               <ExternalLink className="w-3 h-3 text-content-muted group-hover:text-accent shrink-0 ml-1" />
             </a>
             <a
               href={APP_INFO.termsUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between p-2.5 rounded-xl bg-app-surface hover:bg-app-card border border-border-subtle hover:border-accent/40 transition-all text-content-primary group">
+              className="flex items-center justify-between p-2.5 rounded-xl bg-app-surface hover:bg-app-surface-hover border border-border-subtle hover:border-accent/40 transition-all text-content-primary group">
               <span className="font-medium truncate">{t("about.terms")}</span>
               <ExternalLink className="w-3 h-3 text-content-muted group-hover:text-accent shrink-0 ml-1" />
             </a>
@@ -57,7 +65,7 @@ export const AboutView: React.FC<AboutViewProps> = ({ onBack }) => {
               href={APP_INFO.privacyPolicyUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="flex items-center justify-between p-2.5 rounded-xl bg-app-surface hover:bg-app-card border border-border-subtle hover:border-accent/40 transition-all text-content-primary group">
+              className="flex items-center justify-between p-2.5 rounded-xl bg-app-surface hover:bg-app-surface-hover border border-border-subtle hover:border-accent/40 transition-all text-content-primary group">
               <span className="font-medium truncate">{t("about.policy")}</span>
               <ExternalLink className="w-3 h-3 text-content-muted group-hover:text-accent shrink-0 ml-1" />
             </a>

@@ -1,4 +1,4 @@
-import { MousePointerClick } from "lucide-react"
+import { MousePointerClick } from "~components/icons"
 import type React from "react"
 import { useEffect, useState } from "react"
 

@@ -38,6 +38,19 @@ module.exports = {
         varsIgnorePattern: "^_"
       }
     ],
+    "@typescript-eslint/no-restricted-imports": [
+      "error",
+      {
+        paths: [
+          {
+            name: "lucide-react",
+            allowTypeImports: true,
+            message:
+              "Import icons from '~components/icons' so Parcel 2 tree-shakes unused icons."
+          }
+        ]
+      }
+    ],
     "i18next/no-literal-string": [
       "error",
       {
@@ -87,7 +100,12 @@ module.exports = {
   },
   overrides: [
     {
-      files: ["**/__tests__/**", "src/locales/**"],
+      files: [
+        "**/__tests__/**",
+        "src/locales/**",
+        "e2e/**",
+        "playwright.config.ts"
+      ],
       rules: {
         "i18next/no-literal-string": "off"
       }
@@ -98,6 +116,8 @@ module.exports = {
     "dist/",
     ".plasmo/",
     "node_modules/",
+    "playwright-report/",
+    "test-results/",
     "*.mjs"
   ]
 };

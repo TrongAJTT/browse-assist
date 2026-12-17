@@ -1,4 +1,4 @@
-import { Bell, Droplets, Eye, MousePointerClick, PauseCircle } from "lucide-react"
+import { Bell, Droplets, Eye, MousePointerClick, PauseCircle } from "~components/icons"
 import type React from "react"
 import { useEffect, useState } from "react"
 
@@ -178,9 +178,9 @@ export const PictureInPictureSettingsView: React.FC<
               title={t("features.pictureInPicture.settings.hoverButton")}
               badge={{
                 text: t("common.unstable"),
-                bgClass: "bg-amber-500/10",
-                colorClass: "text-amber-400",
-                borderClass: "border-amber-500/25"
+                bgClass: "bg-status-warning-subtle",
+                colorClass: "text-status-warning",
+                borderClass: "border-status-warning-border"
               }}
               description={t(
                 "features.pictureInPicture.settings.hoverButtonDesc"

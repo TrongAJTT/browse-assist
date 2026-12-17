@@ -6,7 +6,7 @@
 
   ### *The Open-Source "PowerToys" for Web Browsing*
 
-  [![Version](https://img.shields.io/badge/Version-1.2.0-6366f1.svg)](package.json)
+  [![Version](https://img.shields.io/badge/Version-1.3.0-6366f1.svg)](package.json)
   [![License](https://img.shields.io/badge/License-Apache_2.0-blue.svg)](LICENSE)
   [![Manifest V3](https://img.shields.io/badge/Manifest-V3-success.svg)](https://developer.chrome.com/docs/extensions/mv3/intro/)
   [![Framework](https://img.shields.io/badge/Framework-Plasmo-purple.svg)](https://docs.plasmo.com/)
@@ -57,13 +57,13 @@ Traditional extension suites often inject bloated multi-megabyte frameworks into
 | 3 | **Super Drag** | Mouse drag | Drag selected text, links, or images in 4 configurable directions with a redesigned **Circular Radial Indicator** (per-action icons & semantic colors), **Badge Indicator**, and adjustable opacity. |
 | 4 | **Smooth Scrolling** | Mouse wheel | Interpolates wheel physics via `requestAnimationFrame`. Presets: *Balanced*, *Ultra*, *Snappy*, and *Custom*, with optional touchpad bypass & keyboard smoothing. |
 | 5 | **Universal PiP** | `Alt + P` / Hover Button | Forces any playing HTML5 video into floating Picture-in-Picture mode, with a repositionable floating hover button, customizable opacity, and optional auto-pause on exit. |
-| 6 | **Video Wheel Control** | Modifier + Wheel | Hover over video players to adjust **Volume** (with Boost), **Playback Speed**, **Timeline Seeking**, **Fullscreen**, and **Video Screenshot** with a sleek OSD HUD. |
+| 6 | **Video Wheel Control** | Modifier + Wheel, `0–9`, `X` | Hover over video players to adjust **Volume** (with Boost), **Playback Speed**, **Timeline Seeking** (`0–9` percentage seek or wheel), **Hold-to-Boost** (`X`), **Fullscreen**, and **Video Screenshot** with a unified OSD HUD. |
 | 7 | **Quick Hub** | Floating Dock / Shortcut | Adaptive Light/Dark glassmorphism launcher for instant access to PiP, Color Picker, Element Toys, Scroll Top/Bottom, Reset Zoom, Clean URL, Allow Right Click, Markdown Copy, and Video Screenshot. |
-| 8 | **Quick Scroll Buttons** | Floating Dock / Edge double-click | Floating smart buttons with auto-dim on idle, reading spot memory, opacity control, right-click FAB menu, and auto-hide when native scroll buttons exist. |
+| 8 | **Quick Scroll Buttons** | Floating Dock / Edge double-click / Hold-drag | Floating smart buttons with auto-dim on idle, reading spot memory, opacity control, cross-platform **Hold-to-Pan** autoscroll, right-click FAB menu, and auto-hide when native scroll buttons exist. |
 | 9 | **Color Picker** | `Alt + Shift + C` / Quick Hub | Magnifier eyedropper zooming into cursor pixels to copy HEX, RGB, or HSL color codes with recent color history (Chromium engines). |
 | 10 | **Element Toys** | `Alt + Shift + Z` / Quick Hub | Point-and-click targeting mode: **Zap** (DOM removal with scroll unfreeze), **Edit** (live text), **Move** (Flow/Free reposition & resize), and **Hide**. |
 | 11 | **Mouse Pin-to-Zoom** | `Alt` + Wheel | Smoothly zooms in/out of exact page areas centered directly under the cursor. |
-| 12 | **Image Hover Preview** | Hover on images / links | Preview `<img>` elements and image links in full size on hover, with entrance animations (*Morph*, *Zoom*, *Fade*, *Slide*, *None*), optional modifier key, delay, and dimensions badge. |
+| 12 | **Image Hover Preview** | Hover / Modifier + Wheel | Preview `<img>` elements and image links in full size on hover, with **Scroll-to-Pin** (`1x–8x` cursor-centered zoom & drag-to-pan), entrance animations (*Morph*, *Zoom*, *Fade*, *Slide*, *None*), adaptive theme footer, and dimensions badge. |
 | 13 | **Per-Site Rules & Exclusions** | Shield icon / Quick Hub | Disable all or specific features per domain or `*` wildcard pattern, with live SPA awareness, `Site off` status badges, and quick rule creation from the Popup or Options (`#site-rules`). |
 
 ---
@@ -90,37 +90,39 @@ Traditional extension suites often inject bloated multi-megabyte frameworks into
 
 - **Core Framework**: [Plasmo Framework](https://docs.plasmo.com/) (Manifest V3)
 - **Language**: TypeScript (Strict mode enabled)
-- **UI & Styling**: React 18 + Tailwind CSS + Lucide Icons
-- **Internationalization**: Rosetta (`rosetta`) across 9 locales
-- **Storage Layer**: `@plasmohq/storage` with live cross-context synchronization (`useStorage` & `watch`)
-- **Isolation Pattern**: Shadow DOM hosts (`src/core/shadowHost.ts`, `src/core/fab/`) for zero-bleed UI injection
-- **Testing**: Vitest + JSDOM
+- **UI & Styling**: React 18 + Tailwind CSS v3 + Tree-shaken Lucide Icons (`~components/icons`)
+- **Internationalization**: Rosetta (`rosetta`) across 9 locales with split runtime/lazy-UI chunks
+- **Storage Layer**: `@plasmohq/storage` with live cross-context synchronization (`useStorage` & `watch`), plus `chrome.storage.session` for transient worker state
+- **Isolation Pattern**: Shadow DOM hosts (`src/core/shadowHost.ts`, `src/core/shadowTokens.ts`, `src/core/fab/`) for zero-bleed UI injection
+- **Testing**: Vitest + JSDOM (unit/integration/UI) + Playwright (MV3 Chromium E2E)
 - **Package Manager**: PNPM
 
 ### Project Structure
 
 ```text
 src/
-├── components/                  # Shared UI components (Switch, Slider, Modal, Views)
-├── core/                        # Storage schemas, type registry, i18n, FAB system, and utilities
+├── components/                  # Shared UI components (Switch, Slider, Modal, Views, icons.ts)
+├── core/                        # Storage schemas, type registry, i18n, FAB system, wheelDispatcher, and utilities
 │   ├── fab/                     # Shared floating action button context menu & repositioning
+│   ├── types/                   # Domain-split schemas & defaults (common, features, siteRules, settings)
 │   ├── storage.ts
 │   ├── messaging.ts
 │   ├── shadowHost.ts
-│   ├── linkUtils.ts
-│   └── types.ts
+│   ├── shadowTokens.ts
+│   └── linkUtils.ts
+├── locales/                     # Split runtime/ (content/bg) and ui/ (lazy-loaded) dictionaries across 9 locales
 ├── features/                    # Modular feature implementations (Feature-First)
 │   ├── <feature-name>/
 │   │   ├── logic.ts             # Content script lifecycle: activate() / deactivate()
 │   │   ├── background.ts        # (Optional) Service worker handlers & context menus
 │   │   ├── Toggle.tsx           # Switch UI & quick config
 │   │   └── SettingsView.tsx     # Dedicated sub-settings view
-├── locales/                     # Translations for 9 supported languages
 ├── background.ts                # Service worker entry point
 ├── content.ts                   # Content script orchestrator
 ├── options.tsx                  # Extension options & preferences page
 ├── popup.tsx                    # Extension popup UI
 └── style.css                    # Tailwind tokens & dark/light theme variables
+e2e/                             # Playwright MV3 Chromium E2E smoke tests & local HTTP fixture server
 ```
 
 ---
@@ -161,8 +163,8 @@ Browse Assist strictly complies with the **Least Privilege Principle** and the *
 
 ### Prerequisites
 
-- [Node.js](https://nodejs.org/) (v18.x or v20.x recommended)
-- [PNPM](https://pnpm.io/) (v8.x or newer)
+- [Node.js](https://nodejs.org/) (v24.x recommended, matching CI)
+- [PNPM](https://pnpm.io/) (v9.x or newer)
 
 ### Installation
 
@@ -195,8 +197,11 @@ pnpm dev:firefox
 Ensure unit tests, linting, and strict type safety pass:
 
 ```bash
-# Unit & integration tests
+# Unit & integration tests (Vitest + JSDOM)
 pnpm test
+
+# Build production Chrome MV3 & run Playwright E2E smoke tests
+pnpm test:e2e:build
 
 # Linting checks
 pnpm lint
@@ -227,7 +232,9 @@ Production zip archives will be output to `build/<target>-prod.zip`.
 ## 📜 Documentation
 
 - [Detailed Features Catalog](docs/features-catalog.md)
-- [Architecture & Design Principles](docs/architecture.md)
+- [System Architecture & Design Principles](docs/architecture.md)
+- [Feature Architectures & State Flows](docs/feature-architectures.md)
+- [Design System & UI Tokens](docs/design-system.md)
 - [Internationalization (i18n) Guide](docs/i18n.md)
 
 ---

@@ -1,4 +1,4 @@
-import { ExternalLink, Keyboard } from "lucide-react"
+import { ExternalLink, Keyboard } from "~components/icons"
 import type React from "react"
 
 import { useI18n } from "~core/useI18n"

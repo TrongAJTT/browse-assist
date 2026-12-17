@@ -103,14 +103,51 @@ export function detectPageTheme(
   return prefersDark ? "dark" : "light"
 }
 
+const THEME_ATTRIBUTE_DEBOUNCE_MS = 60
+const THEME_STYLE_DEBOUNCE_MS = 200
+
 /**
- * Observes root theme attribute/class mutations and triggers callback on change.
+ * Observes root theme attribute/class mutations and debounces callback execution
+ * so rapid style mutations (e.g. animations or Mouse Pin-to-Zoom) do not cause layout thrashing.
  */
 export function observePageTheme(onThemeChange: () => void): MutationObserver | null {
   if (typeof MutationObserver === "undefined" || !document.documentElement) {
     return null
   }
-  const observer = new MutationObserver(() => onThemeChange())
+
+  let debounceTimer: ReturnType<typeof setTimeout> | null = null
+  let isDisconnected = false
+
+  const observer = new MutationObserver((mutations) => {
+    if (isDisconnected) return
+    const hasExplicitThemeAttr = mutations.some(
+      (m) => m.attributeName !== "style"
+    )
+    const delay = hasExplicitThemeAttr
+      ? THEME_ATTRIBUTE_DEBOUNCE_MS
+      : THEME_STYLE_DEBOUNCE_MS
+
+    if (debounceTimer !== null) {
+      clearTimeout(debounceTimer)
+    }
+    debounceTimer = setTimeout(() => {
+      debounceTimer = null
+      if (!isDisconnected) {
+        onThemeChange()
+      }
+    }, delay)
+  })
+
+  const origDisconnect = observer.disconnect.bind(observer)
+  observer.disconnect = () => {
+    isDisconnected = true
+    if (debounceTimer !== null) {
+      clearTimeout(debounceTimer)
+      debounceTimer = null
+    }
+    origDisconnect()
+  }
+
   observer.observe(document.documentElement, {
     attributes: true,
     attributeFilter: ["class", "data-theme", "data-color-mode", "style"]

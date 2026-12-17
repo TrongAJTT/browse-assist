@@ -5,6 +5,8 @@
  */
 
 import { t } from "~core/i18n"
+import { createShadowHost } from "~core/shadowHost"
+import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import { showContentToast } from "~core/toast"
 import type { EdgePlacement, ScreenEdge } from "~core/types"
 
@@ -49,28 +51,26 @@ export function startFabReposition(options: FabRepositionOptions): void {
   let latestPlacement: EdgePlacement = { ...options.initialPlacement }
   let isFinished = false
 
-  const host = document.createElement("div")
-  host.id = REPOSITION_HOST_ID
-  host.setAttribute("data-browse-assist-internal", "true")
-
-  const shadow = host.attachShadow({ mode: "open" })
   const bounds = options.getBounds()
 
-  const style = document.createElement("style")
-  style.textContent = `
-    :host {
+  const { host, shadow } = createShadowHost(REPOSITION_HOST_ID, {
+    zIndex: OVERLAY_Z_INDEX.panel,
+    hostCssText: `
       all: initial;
       position: fixed;
       inset: 0;
-      z-index: 2147483646;
+      z-index: ${OVERLAY_Z_INDEX.panel};
       pointer-events: auto;
       cursor: move;
-    }
+    `
+  })
 
+  const style = document.createElement("style")
+  style.textContent = `
     .reposition-backdrop {
       position: fixed;
       inset: 0;
-      background: rgba(15, 23, 42, 0.14);
+      background: var(--ba-backdrop);
       cursor: move;
     }
 
@@ -81,9 +81,9 @@ export function startFabReposition(options: FabRepositionOptions): void {
       width: ${bounds.width}px;
       height: ${bounds.height}px;
       box-sizing: border-box;
-      border: 2px dashed rgba(99, 102, 241, 0.85);
+      border: 2px dashed var(--ba-accent);
       border-radius: 10px;
-      background: rgba(99, 102, 241, 0.04);
+      background: var(--ba-accent-subtle);
       pointer-events: none;
     }
 
@@ -96,14 +96,14 @@ export function startFabReposition(options: FabRepositionOptions): void {
       align-items: center;
       gap: 8px;
       padding: 7px 14px;
-      border-radius: 9999px;
-      background: rgba(15, 23, 42, 0.92);
-      border: 1px solid rgba(129, 140, 248, 0.45);
-      color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      border-radius: var(--ba-radius-pill);
+      background: var(--ba-surface-glass);
+      border: 1px solid var(--ba-accent-border);
+      color: var(--ba-text-primary);
+      font-family: var(--ba-font-sans);
       font-size: 12px;
       font-weight: 600;
-      box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
+      box-shadow: var(--ba-shadow-md);
       pointer-events: none;
       white-space: nowrap;
     }
@@ -111,9 +111,9 @@ export function startFabReposition(options: FabRepositionOptions): void {
     .reposition-dot {
       width: 8px;
       height: 8px;
-      border-radius: 9999px;
-      background: #818cf8;
-      box-shadow: 0 0 8px rgba(129, 140, 248, 0.9);
+      border-radius: var(--ba-radius-pill);
+      background: var(--ba-accent-soft);
+      box-shadow: 0 0 8px var(--ba-accent-glow);
     }
   `
 

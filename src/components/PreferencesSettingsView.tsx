@@ -14,7 +14,7 @@ import {
   Sparkles,
   Sun,
   Zap
-} from "lucide-react"
+} from "~components/icons"
 import React, { useEffect, useMemo, useRef, useState } from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"

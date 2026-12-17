@@ -6,6 +6,38 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 
 ---
 
+## [1.3.0] - 2026-12-17
+
+### Added
+- **Quick Scroll — Hold-to-Pan Autoscroll**:
+  - Press and hold left-click on a Quick Scroll button to enter Pan Autoscroll mode across all browsers and operating systems (including Linux where middle-click autoscroll is disabled by default).
+  - Drag up or down from the center point to glide smoothly with distance-based inertia (up to `9000 px/s`).
+- **Image Hover Preview — Scroll-to-Pin Mode**:
+  - Scroll while hovering over a preview panel to pin it in place without triggering an initial zoom step.
+  - Supports mouse wheel cursor-centered zoom (`1x–8x`) and drag panning, closing on outside click, `Esc`, or pressing the modifier key again.
+  - Added a streamlined, adaptive Light/Dark footer displaying image dimensions, pin indicator, and zoom level.
+- **Video Wheel Control — `0–9` Percentage Seeking**:
+  - Press number keys `0`–`9` while hovering over any HTML5 video to jump directly to `0%`–`90%` of the playback timeline universally across websites, accompanied by OSD feedback.
+- **Super Drag — Smart Text-as-URL Detection**:
+  - Dragging selected text formatted as a domain or URL (e.g., `example.com`) now opens it directly in a new tab instead of performing a web search.
+- **About — Changelog Link**: Added a direct Changelog button in the About tab.
+- **Automated Quality & E2E Verification**:
+  - Added Vitest + Testing Library UI integration tests, background worker tests, and a Playwright MV3 Chromium E2E smoke suite (`44` Vitest files / `195` tests + `5` E2E specs), plus CI verification workflows.
+
+### Changed
+- **Unified Design System & Adaptive Overlays**:
+  - Standardized all 11 in-page Shadow DOM overlays and Extension UI surfaces on shared semantic tokens (`docs/design-system.md`), including adaptive Light/Dark theme support for in-page Toast notifications.
+  - Simplified the Context Menu Actions count badge (`5/6`) in Popup.
+- **Modular Architecture & Performance**:
+  - Split `src/core/types/`, locale dictionaries (`locales/runtime/` + `locales/ui/`), and feature modules for smaller bundles and faster startup, persisted PiP session state in `chrome.storage.session`, and optimized SPA URL watching and DOM observers.
+- **Documentation Sync**: Updated `README.md`, `AGENTS.md`, `docs/`, and `.agents/skills/` to reflect v1.3 architecture and Playwright E2E testing.
+
+### Fixed
+- **Per-Browser Declared Permissions**: Derived declared permissions in About from the target browser manifest so Firefox does not display Chromium-only `activeTab`.
+- **Element Toys Shortcut (`Alt+Shift+Z`)**: Unified shortcut handling via `chrome.commands` without hardcoded in-page key listener conflicts, and routed Smooth Scroll through `wheelDispatcher`.
+
+---
+
 ## [1.2.0] - 2026-11-24
 
 ### Added

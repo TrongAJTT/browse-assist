@@ -162,4 +162,47 @@ describe("super-drag background", () => {
       active: true
     })
   })
+
+  it("opens URL-like selected text directly with cleanUrl instead of calling search.query", async () => {
+    await sendAction({
+      type: MESSAGE_TYPES.SUPER_DRAG_EXECUTE_ACTION,
+      action: "open_bg_tab",
+      targetType: "text",
+      payload: "github.com/PlasmoHQ/plasmo?utm_source=ref"
+    })
+
+    expect(searchQueryMock).not.toHaveBeenCalled()
+    expect(tabsCreateMock).toHaveBeenCalledWith({
+      url: "https://github.com/PlasmoHQ/plasmo",
+      active: false,
+      index: 3
+    })
+  })
+
+  it("ignores search_image for non-http data or blob URLs", async () => {
+    await sendAction({
+      type: MESSAGE_TYPES.SUPER_DRAG_EXECUTE_ACTION,
+      action: "search_image",
+      targetType: "image",
+      payload: "data:image/png;base64,AAAA"
+    })
+
+    expect(tabsCreateMock).not.toHaveBeenCalled()
+  })
+
+  it("creates a new focused window for open_window_active", async () => {
+    await sendAction({
+      type: MESSAGE_TYPES.SUPER_DRAG_EXECUTE_ACTION,
+      action: "open_window_active",
+      targetType: "text",
+      payload: "https://example.com/docs?fbclid=123"
+    })
+
+    const windowsCreate = (chrome.windows as unknown as { create: ReturnType<typeof vi.fn> }).create
+    expect(windowsCreate).toHaveBeenCalledWith({
+      url: "https://example.com/docs",
+      incognito: false,
+      focused: true
+    })
+  })
 })

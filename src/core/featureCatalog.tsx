@@ -11,11 +11,11 @@ import {
   Volume2,
   Zap,
   ZoomIn
-} from "lucide-react"
+} from "~components/icons"
 import type React from "react"
 
 import { isColorPickerSupported } from "./browserDetect"
-import { t } from "./i18n"
+import { t } from "./i18nUi"
 import type { FeatureKey } from "./types"
 
 export interface FeatureIconProps {

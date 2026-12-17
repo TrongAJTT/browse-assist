@@ -26,13 +26,17 @@ describe("picture-in-picture background", () => {
   let onTabRemovedListener: ((tabId: number) => void) | null = null
   let setBadgeTextMock: ReturnType<typeof vi.fn>
   let setTitleMock: ReturnType<typeof vi.fn>
+  let sessionStore: Record<string, unknown>
+  let tabsGetMock: ReturnType<typeof vi.fn>
 
   beforeEach(async () => {
     vi.clearAllMocks()
     onMessageListener = null
     onTabRemovedListener = null
+    sessionStore = {}
     setBadgeTextMock = vi.fn().mockResolvedValue(undefined)
     setTitleMock = vi.fn().mockResolvedValue(undefined)
+    tabsGetMock = vi.fn(async (tabId: number) => ({ id: tabId, windowId: 1 }))
 
     mockExtensionStorage.get.mockResolvedValue({
       ...DEFAULT_SETTINGS,
@@ -50,6 +54,17 @@ describe("picture-in-picture background", () => {
         setBadgeBackgroundColor: vi.fn().mockResolvedValue(undefined),
         setTitle: setTitleMock
       },
+      storage: {
+        session: {
+          get: vi.fn(async (key: string) => ({ [key]: sessionStore[key] })),
+          set: vi.fn(async (items: Record<string, unknown>) => {
+            Object.assign(sessionStore, items)
+          }),
+          remove: vi.fn(async (key: string) => {
+            delete sessionStore[key]
+          })
+        }
+      },
       runtime: {
         onMessage: {
           addListener: vi.fn((fn) => {
@@ -63,7 +78,10 @@ describe("picture-in-picture background", () => {
             onTabRemovedListener = fn
           })
         },
-        get: vi.fn(),
+        get: tabsGetMock,
+        update: vi.fn()
+      },
+      windows: {
         update: vi.fn()
       },
       commands: {
@@ -76,7 +94,7 @@ describe("picture-in-picture background", () => {
     await initPictureInPictureBackground()
   })
 
-  it("tracks active PiP session, updates badge, and clears when tab is removed", async () => {
+  it("tracks active PiP session in chrome.storage.session, updates badge, and clears when tab is removed", async () => {
     onMessageListener!(
       { type: MESSAGE_TYPES.PIP_STATUS_CHANGED, isPip: true, title: "Demo Video" },
       { tab: { id: 88, title: "Demo Video" } as chrome.tabs.Tab } as chrome.runtime.MessageSender,
@@ -85,6 +103,10 @@ describe("picture-in-picture background", () => {
 
     await vi.waitFor(() => {
       expect(setBadgeTextMock).toHaveBeenCalledWith({ text: "PiP" })
+    })
+    expect(sessionStore["browse_assist_active_pip_session"]).toEqual({
+      tabId: 88,
+      title: "Demo Video"
     })
 
     const sessionRes = await new Promise<unknown>((resolve) => {
@@ -100,5 +122,40 @@ describe("picture-in-picture background", () => {
     await vi.waitFor(() => {
       expect(setBadgeTextMock).toHaveBeenLastCalledWith({ text: "" })
     })
+    expect(sessionStore["browse_assist_active_pip_session"]).toBeUndefined()
+  })
+
+  it("recovers persisted PiP session after service worker restart when tab still exists", async () => {
+    sessionStore["browse_assist_active_pip_session"] = {
+      tabId: 42,
+      title: "Persisted Stream"
+    }
+
+    await initPictureInPictureBackground()
+
+    expect(setBadgeTextMock).toHaveBeenCalledWith({ text: "PiP" })
+    const sessionRes = await new Promise<unknown>((resolve) => {
+      onMessageListener!(
+        { type: MESSAGE_TYPES.GET_ACTIVE_PIP_SESSION },
+        {} as chrome.runtime.MessageSender,
+        resolve
+      )
+    })
+    expect(sessionRes).toEqual({
+      session: { tabId: 42, title: "Persisted Stream" }
+    })
+  })
+
+  it("clears stale persisted session on restart if the tab was closed while worker slept", async () => {
+    sessionStore["browse_assist_active_pip_session"] = {
+      tabId: 99,
+      title: "Closed Tab"
+    }
+    tabsGetMock.mockRejectedValueOnce(new Error("No tab with id 99"))
+
+    await initPictureInPictureBackground()
+
+    expect(setBadgeTextMock).toHaveBeenLastCalledWith({ text: "" })
+    expect(sessionStore["browse_assist_active_pip_session"]).toBeUndefined()
   })
 })

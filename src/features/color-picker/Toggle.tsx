@@ -1,4 +1,4 @@
-import { Pipette } from "lucide-react"
+import { Pipette } from "~components/icons"
 import type React from "react"
 import { useEffect, useState } from "react"
 

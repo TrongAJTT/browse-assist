@@ -250,7 +250,7 @@ export const EdgePositionPicker: React.FC<EdgePositionPickerProps> = ({
             className={`absolute -translate-x-1/2 -translate-y-1/2 z-20 pointer-events-none transition-transform ${
               isDragging ? "scale-125" : "scale-100"
             }`}>
-            <div className="w-5 h-5 rounded-full bg-accent text-white shadow-md shadow-accent/60 border-2 border-white dark:border-slate-900 flex items-center justify-center ring-2 ring-accent/30">
+            <div className="w-5 h-5 rounded-full bg-accent text-white shadow-md shadow-accent/60 border-2 border-app-elevated flex items-center justify-center ring-2 ring-accent/30">
               <span className="w-1.5 h-1.5 rounded-full bg-white animate-pulse" />
             </div>
           </div>

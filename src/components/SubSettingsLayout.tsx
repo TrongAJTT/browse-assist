@@ -1,4 +1,4 @@
-import { ChevronLeft } from "lucide-react"
+import { ChevronLeft } from "~components/icons"
 import { useEffect } from "react"
 import type React from "react"
 

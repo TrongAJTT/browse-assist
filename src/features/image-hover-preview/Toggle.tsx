@@ -1,4 +1,4 @@
-import { Image as ImageIcon } from "lucide-react"
+import { Image as ImageIcon } from "~components/icons"
 import type React from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"

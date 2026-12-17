@@ -3,13 +3,21 @@ import { describe, expect, it } from "vitest"
 import { APP_INFO } from "~core/constants"
 import {
   getCurrentLocale,
-  LOCALE_TABLES,
   resolveBrowserLocale,
-  setLocale,
-  t,
-  translateFor
+  RUNTIME_LOCALE_TABLES,
+  setLocale as setRuntimeLocale,
+  t as tRuntime,
+  translateFor as translateRuntimeFor
 } from "~core/i18n"
-import { en } from "~locales/en"
+import {
+  ensureUiLocaleLoaded,
+  loadUiDictionary,
+  setLocale as setUiLocale,
+  t as tUi,
+  translateFor as translateUiFor
+} from "~core/i18nUi"
+import type { SupportedLocale } from "~core/types"
+import { en, enRuntime, enUi } from "~locales/en"
 
 function collectLeafKeys(obj: Record<string, unknown>, prefix = ""): string[] {
   const keys: string[] = []
@@ -41,7 +49,7 @@ function getNestedValue(obj: Record<string, unknown>, path: string): string {
   return typeof val === "string" ? val : ""
 }
 
-describe("i18n core (rosetta)", () => {
+describe("i18n core (rosetta split runtime + lazy ui)", () => {
   it("resolves browser language tags accurately including Chinese variants", () => {
     expect(resolveBrowserLocale("vi-VN")).toBe("vi")
     expect(resolveBrowserLocale("en-US")).toBe("en")
@@ -55,31 +63,55 @@ describe("i18n core (rosetta)", () => {
     expect(resolveBrowserLocale("pt-BR")).toBe("en")
   })
 
-  it("switches locale and interpolates parameters", () => {
-    expect(setLocale("vi")).toBe("vi")
+  it("switches locale and interpolates parameters in both runtime and UI i18n", async () => {
+    expect(setRuntimeLocale("vi")).toBe("vi")
     expect(getCurrentLocale()).toBe("vi")
-    expect(t("features.contextMenuActions.activeCount", { count: 4 })).toBe(
-      "4/6 Đang bật"
-    )
-
-    expect(setLocale("en")).toBe("en")
-    expect(t("features.contextMenuActions.activeCount", { count: 4 })).toBe(
-      "4/6 Active"
-    )
     expect(
-      translateFor("ja", "features.videoWheelControl.logic.frameStep", {
+      tRuntime("features.videoWheelControl.logic.frameStep", {
+        sign: "+1",
+        time: "0:12"
+      })
+    ).toBe("Khung +1 (0:12)")
+
+    await ensureUiLocaleLoaded("vi")
+    expect(setUiLocale("vi")).toBe("vi")
+    expect(
+      tUi("features.contextMenuActions.activeCount", { count: 4 })
+    ).toBe("4/6 Đang bật")
+
+    expect(setUiLocale("en")).toBe("en")
+    expect(
+      tUi("features.contextMenuActions.activeCount", { count: 4 })
+    ).toBe("4/6 Active")
+    expect(
+      translateRuntimeFor("ja", "features.videoWheelControl.logic.frameStep", {
         sign: "+1",
         time: "0:12"
       })
     ).toBe("フレーム +1 (0:12)")
+    expect(
+      translateUiFor("en", "options.title")
+    ).toBe(en.options.title)
     expect(getCurrentLocale()).toBe("en")
   })
 
-  it("maintains 100% key and placeholder parity across all supported locales", () => {
-    const enKeys = collectLeafKeys(en as unknown as Record<string, unknown>)
-    const locales = Object.entries(LOCALE_TABLES)
+  it("maintains 100% key parity, placeholder parity, and zero overlap across runtime and ui locales", async () => {
+    const enRuntimeKeys = collectLeafKeys(
+      enRuntime as unknown as Record<string, unknown>
+    )
+    const enUiKeys = collectLeafKeys(enUi as unknown as Record<string, unknown>)
 
-    expect(locales.map(([code]) => code).sort()).toEqual([
+    // Zero key duplication between runtime and UI dictionaries
+    const runtimeKeySet = new Set(enRuntimeKeys)
+    const overlap = enUiKeys.filter((k) => runtimeKeySet.has(k))
+    expect(overlap).toEqual([])
+
+    const runtimeEntries = Object.entries(RUNTIME_LOCALE_TABLES) as [
+      SupportedLocale,
+      Record<string, unknown>
+    ][]
+
+    expect(runtimeEntries.map(([code]) => code).sort()).toEqual([
       "de",
       "en",
       "es",
@@ -91,18 +123,56 @@ describe("i18n core (rosetta)", () => {
       "zh_TW"
     ])
 
-    for (const [localeCode, dict] of locales) {
-      const localeKeys = collectLeafKeys(dict as unknown as Record<string, unknown>)
-      expect(localeKeys, `Key parity mismatch for ${localeCode}`).toEqual(enKeys)
+    for (const [localeCode, dict] of runtimeEntries) {
+      const localeKeys = collectLeafKeys(dict)
+      expect(localeKeys, `Runtime key parity mismatch for ${localeCode}`).toEqual(
+        enRuntimeKeys
+      )
 
-      for (const key of enKeys) {
-        const enVal = getNestedValue(en as unknown as Record<string, unknown>, key)
-        const locVal = getNestedValue(dict as unknown as Record<string, unknown>, key)
-        expect(locVal.trim().length, `Empty value in ${localeCode}.${key}`).toBeGreaterThan(0)
-        expect(locVal, `Raw manifest token in ${localeCode}.${key}`).not.toContain("__MSG_")
+      for (const key of enRuntimeKeys) {
+        const enVal = getNestedValue(
+          enRuntime as unknown as Record<string, unknown>,
+          key
+        )
+        const locVal = getNestedValue(dict, key)
+        expect(
+          locVal.trim().length,
+          `Empty runtime value in ${localeCode}.${key}`
+        ).toBeGreaterThan(0)
+        expect(
+          locVal,
+          `Raw manifest token in runtime ${localeCode}.${key}`
+        ).not.toContain("__MSG_")
         expect(
           extractPlaceholders(locVal),
-          `Placeholder mismatch in ${localeCode}.${key}`
+          `Runtime placeholder mismatch in ${localeCode}.${key}`
+        ).toEqual(extractPlaceholders(enVal))
+      }
+
+      const uiDict = (await loadUiDictionary(localeCode)) as unknown as Record<
+        string,
+        unknown
+      >
+      const uiKeys = collectLeafKeys(uiDict)
+      expect(uiKeys, `UI key parity mismatch for ${localeCode}`).toEqual(enUiKeys)
+
+      for (const key of enUiKeys) {
+        const enVal = getNestedValue(
+          enUi as unknown as Record<string, unknown>,
+          key
+        )
+        const locVal = getNestedValue(uiDict, key)
+        expect(
+          locVal.trim().length,
+          `Empty UI value in ${localeCode}.${key}`
+        ).toBeGreaterThan(0)
+        expect(
+          locVal,
+          `Raw manifest token in UI ${localeCode}.${key}`
+        ).not.toContain("__MSG_")
+        expect(
+          extractPlaceholders(locVal),
+          `UI placeholder mismatch in ${localeCode}.${key}`
         ).toEqual(extractPlaceholders(enVal))
       }
     }

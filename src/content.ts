@@ -16,6 +16,7 @@ import {
   subscribeToSiteRules
 } from "~core/storage"
 import { hasPathWildcardRules, isFeatureBlockedOnUrl } from "~core/siteRules"
+import { createSpaUrlWatcher } from "~core/spaUrlWatcher"
 import {
   DEFAULT_SITE_RULES,
   type FeatureKey,
@@ -81,11 +82,37 @@ export const config: PlasmoCSConfig = {
   all_frames: false
 }
 
-let isElementToysEnabled = true
 let latestSettings: FeatureSettings | null = null
 let latestSiteRules: SiteRule[] = DEFAULT_SITE_RULES
-let lastEvaluatedUrl = window.location.href
-let spaWatchTimer: number | null = null
+const appliedFeatureSnapshots = new Map<string, string>()
+
+function reconcileFeature(
+  key: string,
+  allowed: boolean,
+  onActivate: () => void,
+  onDeactivate: () => void,
+  fingerprintPayload: unknown = null
+): void {
+  const signature = allowed ? JSON.stringify(fingerprintPayload) : "off"
+  if (appliedFeatureSnapshots.get(key) === signature) {
+    return
+  }
+  appliedFeatureSnapshots.set(key, signature)
+
+  if (allowed) {
+    onActivate()
+  } else {
+    onDeactivate()
+  }
+}
+
+const spaUrlWatcher = createSpaUrlWatcher({
+  onUrlChange: () => {
+    if (latestSettings) {
+      applySettings(latestSettings)
+    }
+  }
+})
 
 function isFeatureAllowed(
   feature: FeatureKey,
@@ -95,22 +122,8 @@ function isFeatureAllowed(
   return !isFeatureBlockedOnUrl(feature, window.location.href, latestSiteRules)
 }
 
-function syncSpaWatcher(): void {
-  const needsTimer = hasPathWildcardRules(latestSiteRules)
-  if (needsTimer && spaWatchTimer === null) {
-    spaWatchTimer = window.setInterval(() => {
-      if (window.location.href !== lastEvaluatedUrl && latestSettings) {
-        applySettings(latestSettings)
-      }
-    }, 1000)
-  } else if (!needsTimer && spaWatchTimer !== null) {
-    window.clearInterval(spaWatchTimer)
-    spaWatchTimer = null
-  }
-}
-
 function applySettings(nextSettings: FeatureSettings): void {
-  lastEvaluatedUrl = window.location.href
+  spaUrlWatcher.syncUrl(window.location.href)
   // If the user explicitly re-enabled a feature in Popup after turning it off,
   // clear its per-tab dismissal so the FAB reappears as expected.
   if (latestSettings) {
@@ -130,114 +143,117 @@ function applySettings(nextSettings: FeatureSettings): void {
   latestSettings = nextSettings
 
   setLocale(nextSettings?.language ?? "auto")
-  isElementToysEnabled = isFeatureAllowed(
-    "elementToys",
-    Boolean(nextSettings?.elementToys)
-  )
   // Allow Right Click is managed per-tab on-demand, not auto-activated globally.
 
-  // Context Menu Actions
-  if (
+  reconcileFeature(
+    "contextMenuActions",
     isFeatureAllowed(
       "contextMenuActions",
       Boolean(nextSettings.contextMenuActions)
-    )
-  ) {
-    activateContextMenuActions()
-  } else {
-    deactivateContextMenuActions()
-  }
+    ),
+    () => activateContextMenuActions(),
+    () => deactivateContextMenuActions()
+  )
 
-  // Super Drag
-  if (isFeatureAllowed("superDrag", Boolean(nextSettings.superDrag))) {
-    activateSuperDrag(nextSettings.superDragConfig)
-  } else {
-    deactivateSuperDrag()
-  }
+  reconcileFeature(
+    "superDrag",
+    isFeatureAllowed("superDrag", Boolean(nextSettings.superDrag)),
+    () => activateSuperDrag(nextSettings.superDragConfig),
+    () => deactivateSuperDrag(),
+    nextSettings.superDragConfig
+  )
 
-  // Quick Scroll Buttons
-  if (
+  reconcileFeature(
+    "quickScroll",
     isFeatureAllowed("quickScroll", Boolean(nextSettings.quickScroll)) &&
-    !isFabDismissedOnTab("quickScroll")
-  ) {
-    activateQuickScroll(nextSettings.quickScrollConfig, nextSettings.theme)
-  } else {
-    deactivateQuickScroll()
-  }
+      !isFabDismissedOnTab("quickScroll"),
+    () => activateQuickScroll(nextSettings.quickScrollConfig, nextSettings.theme),
+    () => deactivateQuickScroll(),
+    [nextSettings.quickScrollConfig, nextSettings.theme]
+  )
 
-  // Smooth Scroll
-  if (isFeatureAllowed("smoothScroll", Boolean(nextSettings.smoothScroll))) {
-    activateSmoothScroll(nextSettings.smoothScrollConfig)
-  } else {
-    deactivateSmoothScroll()
-  }
+  reconcileFeature(
+    "smoothScroll",
+    isFeatureAllowed("smoothScroll", Boolean(nextSettings.smoothScroll)),
+    () => activateSmoothScroll(nextSettings.smoothScrollConfig),
+    () => deactivateSmoothScroll(),
+    nextSettings.smoothScrollConfig
+  )
 
-  // Mouse Pin-to-Zoom
-  if (isFeatureAllowed("mouseZoom", Boolean(nextSettings.mouseZoom))) {
-    activateMouseZoom(nextSettings.mouseZoomConfig)
-  } else {
-    deactivateMouseZoom()
-  }
+  reconcileFeature(
+    "mouseZoom",
+    isFeatureAllowed("mouseZoom", Boolean(nextSettings.mouseZoom)),
+    () => activateMouseZoom(nextSettings.mouseZoomConfig),
+    () => deactivateMouseZoom(),
+    nextSettings.mouseZoomConfig
+  )
 
-  // Universal Picture-in-Picture
-  if (
-    isFeatureAllowed("pictureInPicture", Boolean(nextSettings.pictureInPicture))
-  ) {
-    activatePiP(nextSettings.pictureInPictureConfig)
-  } else {
-    deactivatePiP()
-  }
+  reconcileFeature(
+    "pictureInPicture",
+    isFeatureAllowed(
+      "pictureInPicture",
+      Boolean(nextSettings.pictureInPicture)
+    ),
+    () => activatePiP(nextSettings.pictureInPictureConfig),
+    () => deactivatePiP(),
+    nextSettings.pictureInPictureConfig
+  )
 
-  // Video Wheel Control
-  if (
+  reconcileFeature(
+    "videoWheelControl",
     isFeatureAllowed(
       "videoWheelControl",
       Boolean(nextSettings.videoWheelControl)
-    )
-  ) {
-    activateVideoWheelControl(nextSettings.videoWheelControlConfig)
-  } else {
-    deactivateVideoWheelControl()
-  }
+    ),
+    () => activateVideoWheelControl(nextSettings.videoWheelControlConfig),
+    () => deactivateVideoWheelControl(),
+    nextSettings.videoWheelControlConfig
+  )
 
-  // ColorPick Eyedropper (Chromium only)
-  if (
+  reconcileFeature(
+    "colorPicker",
     isColorPickerSupported &&
-    isFeatureAllowed("colorPicker", Boolean(nextSettings.colorPicker))
-  ) {
-    activateColorPicker(nextSettings.colorPickerConfig)
-  } else {
-    deactivateColorPicker()
-  }
+      isFeatureAllowed("colorPicker", Boolean(nextSettings.colorPicker)),
+    () => activateColorPicker(nextSettings.colorPickerConfig),
+    () => deactivateColorPicker(),
+    nextSettings.colorPickerConfig
+  )
 
-  // Element Toys
-  if (isFeatureAllowed("elementToys", Boolean(nextSettings.elementToys))) {
-    activateElementToys(nextSettings.elementToysConfig)
-  } else {
-    deactivateElementToys()
-  }
+  reconcileFeature(
+    "elementToys",
+    isFeatureAllowed("elementToys", Boolean(nextSettings.elementToys)),
+    () => activateElementToys(nextSettings.elementToysConfig),
+    () => deactivateElementToys(),
+    nextSettings.elementToysConfig
+  )
 
-  // Quick Hub
-  if (
+  reconcileFeature(
+    "quickHub",
     isFeatureAllowed("quickHub", Boolean(nextSettings.quickHub)) &&
-    !isFabDismissedOnTab("quickHub")
-  ) {
-    activateQuickHub(nextSettings.quickHubConfig)
-  } else {
-    deactivateQuickHub()
-  }
+      !isFabDismissedOnTab("quickHub"),
+    () =>
+      activateQuickHub(nextSettings.quickHubConfig, {
+        settings: nextSettings,
+        siteRules: latestSiteRules
+      }),
+    () => deactivateQuickHub(),
+    [nextSettings, latestSiteRules]
+  )
 
-  // Image Hover Preview
-  if (
+  reconcileFeature(
+    "imageHoverPreview",
     isFeatureAllowed(
       "imageHoverPreview",
       Boolean(nextSettings.imageHoverPreview)
-    )
-  ) {
-    activateImageHoverPreview(nextSettings.imageHoverPreviewConfig)
-  } else {
-    deactivateImageHoverPreview()
-  }
+    ),
+    () =>
+      activateImageHoverPreview(
+        nextSettings.imageHoverPreviewConfig,
+        nextSettings.theme
+      ),
+    () => deactivateImageHoverPreview(),
+    [nextSettings.imageHoverPreviewConfig, nextSettings.theme]
+  )
 }
 
 /**
@@ -251,7 +267,7 @@ async function init(): Promise<void> {
     ])
     latestSiteRules = initialRules
     applySettings(initialSettings)
-    syncSpaWatcher()
+    spaUrlWatcher.setActive(hasPathWildcardRules(latestSiteRules))
 
     // Watch for live setting updates from popup / options
     subscribeToSettings((updatedSettings) => {
@@ -261,19 +277,11 @@ async function init(): Promise<void> {
     // Watch for live site-rule updates from popup / options
     subscribeToSiteRules((updatedRules) => {
       latestSiteRules = updatedRules
-      syncSpaWatcher()
+      spaUrlWatcher.setActive(hasPathWildcardRules(latestSiteRules))
       if (latestSettings) {
         applySettings(latestSettings)
       }
     })
-
-    const handleUrlChange = () => {
-      if (window.location.href !== lastEvaluatedUrl && latestSettings) {
-        applySettings(latestSettings)
-      }
-    }
-    window.addEventListener("popstate", handleUrlChange)
-    window.addEventListener("hashchange", handleUrlChange)
 
     // Listen for tab-scoped commands (e.g. per-tab Allow Right Click)
     chrome.runtime.onMessage.addListener((message, _sender, sendResponse) => {
@@ -316,33 +324,16 @@ async function init(): Promise<void> {
         }
         if (isFabDismissedOnTab("quickHub") && latestSettings?.quickHub) {
           clearFabDismissedOnTab("quickHub")
-          activateQuickHub(latestSettings.quickHubConfig)
+          activateQuickHub(latestSettings.quickHubConfig, {
+            settings: latestSettings,
+            siteRules: latestSiteRules
+          })
         }
         toggleQuickHubMenu()
         sendResponse({ success: true })
         return true
       }
     })
-
-    // In-page keyboard shortcut capture for Element Toys (Alt+Shift+Z)
-    // Intercepts and stops event before browser/page can hijack it
-    window.addEventListener(
-      "keydown",
-      (e) => {
-        if (
-          isElementToysEnabled &&
-          e.altKey &&
-          e.shiftKey &&
-          (e.key?.toLowerCase() === "z" || e.code === "KeyZ")
-        ) {
-          e.preventDefault()
-          e.stopPropagation()
-          e.stopImmediatePropagation()
-          startElementToys()
-        }
-      },
-      { capture: true }
-    )
   } catch (error) {
     console.error("Browse Assist: Failed to initialize content features", error)
   }

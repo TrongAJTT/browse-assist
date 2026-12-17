@@ -1,5 +1,5 @@
 import packageJson from "../../package.json"
-import type { TranslationKey } from "./i18n"
+import type { TranslationKey } from "./i18nUi"
 
 export interface DonateOption {
   id: string
@@ -42,6 +42,63 @@ export const DONATE_OPTIONS: DonateOption[] = [
   }
 ]
 
+export interface PermissionInfo {
+  key: "storage" | "activeTab" | "contextMenus" | "clipboardWrite" | "search"
+  name: string
+  description: string
+}
+
+export const PERMISSION_CATALOG: readonly PermissionInfo[] = [
+  {
+    key: "storage",
+    name: "Storage",
+    description: "Persist custom settings and features preferences locally."
+  },
+  {
+    key: "activeTab",
+    name: "Active Tab",
+    description:
+      "Read the active tab's hostname only when opening Popup or Site Rules to apply per-site exclusions."
+  },
+  {
+    key: "contextMenus",
+    name: "Context Menus",
+    description: "Provide quick actions on right-click like clean link copy."
+  },
+  {
+    key: "clipboardWrite",
+    name: "Clipboard",
+    description: "Copy picked color codes and markdown formatted links."
+  },
+  {
+    key: "search",
+    name: "Search",
+    description:
+      "Search selected text with default search engine on Super Drag."
+  }
+]
+
+/**
+ * Resolves the user-facing permission list for the active build target
+ * directly from `package.json` manifest permissions so AboutView stays
+ * aligned with browser-specific manifest overrides (e.g. Firefox omitting `activeTab`).
+ */
+export function getDeclaredPermissions(
+  target: string | undefined = process.env.PLASMO_TARGET
+): PermissionInfo[] {
+  const manifest = packageJson.manifest as {
+    permissions?: string[]
+    overrides?: { firefox?: { permissions?: string[] } }
+  }
+  const declaredKeys = new Set(
+    target?.startsWith("firefox")
+      ? (manifest.overrides?.firefox?.permissions ?? manifest.permissions ?? [])
+      : (manifest.permissions ?? [])
+  )
+
+  return PERMISSION_CATALOG.filter((perm) => declaredKeys.has(perm.key))
+}
+
 export const APP_INFO = {
   name: "Browse Assist",
   version: packageJson.version,
@@ -53,6 +110,7 @@ export const APP_INFO = {
   authorUrl: "https://github.com/TrongAJTT",
   homePageUrl:
     packageJson.homepage || "https://github.com/TrongAJTT/browse-assist",
+  changelogUrl: "https://www.trongajtt.com/apps/browse-assist/changelog",
   termsUrl:
     (packageJson as { termsUrl?: string }).termsUrl ||
     "https://github.com/TrongAJTT/browse-assist/blob/main/TERMS.md",
@@ -94,31 +152,15 @@ export const APP_INFO = {
           ""
         ) || "1.15.0",
       url: "https://github.com/PlasmoHQ/storage"
+    },
+    {
+      name: "Rosetta",
+      version:
+        packageJson.dependencies?.rosetta?.replace(/[\^~]/g, "") || "1.1.0",
+      url: "https://github.com/lukeed/rosetta"
     }
   ],
-  permissions: [
-    {
-      key: "storage",
-      name: "Storage",
-      description: "Persist custom settings and features preferences locally."
-    },
-    {
-      key: "contextMenus",
-      name: "Context Menus",
-      description: "Provide quick actions on right-click like clean link copy."
-    },
-    {
-      key: "clipboardWrite",
-      name: "Clipboard",
-      description: "Copy picked color codes and markdown formatted links."
-    },
-    {
-      key: "search",
-      name: "Search",
-      description:
-        "Search selected text with default search engine on Super Drag."
-    }
-  ]
+  permissions: getDeclaredPermissions()
 }
 
 /**
@@ -143,8 +185,6 @@ export const MESSAGE_TYPES = {
   RESET_MOUSE_ZOOM: "RESET_MOUSE_ZOOM",
 
   // Super Drag
-  SUPER_DRAG_SEARCH: "SUPER_DRAG_SEARCH",
-  SUPER_DRAG_OPEN_LINK: "SUPER_DRAG_OPEN_LINK",
   SUPER_DRAG_EXECUTE_ACTION: "SUPER_DRAG_EXECUTE_ACTION",
 
   // ColorPick Eyedropper

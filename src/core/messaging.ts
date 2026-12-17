@@ -65,14 +65,6 @@ export interface MessageRegistry {
   }
 
   // Super Drag
-  [MESSAGE_TYPES.SUPER_DRAG_SEARCH]: {
-    request: { text: string; openInBackground: boolean }
-    response: { ok: boolean }
-  }
-  [MESSAGE_TYPES.SUPER_DRAG_OPEN_LINK]: {
-    request: { url: string; openInBackground: boolean }
-    response: { ok: boolean }
-  }
   [MESSAGE_TYPES.SUPER_DRAG_EXECUTE_ACTION]: {
     request: {
       action: SuperDragAction

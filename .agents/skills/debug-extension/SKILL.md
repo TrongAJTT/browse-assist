@@ -7,16 +7,30 @@ description: >-
 
 # Chrome Extension Debugging Guide (Manifest V3)
 
-When developing with Plasmo, the extension builds into:
-- Dev build: `build/chrome-mv3-dev`
-- Prod build: `build/chrome-mv3-prod`
+When developing with Plasmo, extensions build into:
+- Chromium dev / prod: `build/chrome-mv3-dev` / `build/chrome-mv3-prod`
+- Firefox dev / prod: `build/firefox-mv3-dev` / `build/firefox-mv3-prod`
 
-## 1. Loading the Extension into Chrome
+## 1. Loading the Extension Manually
 
-1. Open Google Chrome and navigate to `chrome://extensions/`.
-2. Toggle on **Developer mode** in the top right corner.
-3. Click the **Load unpacked** button.
-4. Select the directory: `g:\BrowserExtensions\browse-assist\build\chrome-mv3-dev`.
+### Chromium (Chrome / Edge / Brave)
+1. Navigate to `chrome://extensions/`.
+2. Enable **Developer mode** in the top right corner.
+3. Click **Load unpacked** and select `build/chrome-mv3-dev` (or `build/chrome-mv3-prod` from project root).
+
+### Mozilla Firefox
+1. Run `pnpm dev:firefox` (or `pnpm exec plasmo build --target=firefox-mv3`).
+2. Navigate to `about:debugging#/runtime/this-firefox`.
+3. Click **Load Temporary Add-on...** and select `manifest.json` inside `build/firefox-mv3-dev`.
+
+---
+
+## 2. Debugging with Playwright E2E
+
+For real Chromium MV3 runtime bugs (Service Worker messaging, lazy locale chunks, `wheelDispatcher`, or closed Shadow DOM overlays):
+- Run headed smoke suite: `pnpm test:e2e:headed`
+- Build prod bundle + run suite: `pnpm test:e2e:build`
+- Open interactive failure trace/screenshots: `pnpm exec playwright show-report`
 
 ---
 
