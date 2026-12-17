@@ -471,12 +471,16 @@ export const zh_TW: TranslationDict = {
         scrollMemory: "捲動位置記憶",
         scrollMemoryDesc: "跳轉時儲存目前閱讀位置，支援一鍵返回原處。",
         hideOnNative: "網頁內建按鈕時隱藏",
-        hideOnNativeDesc: "當網頁已提供固定回到頂部按鈕時自動隱藏。"
+        hideOnNativeDesc: "當網頁已提供固定回到頂部按鈕時自動隱藏。",
+        holdAutoScroll: "長按平移自動捲動",
+        holdAutoScrollDesc:
+          "在快捷捲動按鈕上長按滑鼠左鍵並上下拖曳，即可帶慣性地連續捲動。"
       },
       logic: {
         scrollToTop: "捲動到頂部",
         scrollToBottom: "捲動到底部",
-        returnToPrevious: "返回先前的位置"
+        returnToPrevious: "返回先前的位置",
+        panScrollZone: "平移自動捲動區域"
       }
     },
     smoothScroll: {

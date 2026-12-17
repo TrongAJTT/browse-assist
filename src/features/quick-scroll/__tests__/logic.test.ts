@@ -199,4 +199,56 @@ describe("quick-scroll content logic", () => {
     activate({ ...DEFAULT_QUICK_SCROLL_CONFIG, hideOnNativeButton: false })
     expect(container.classList.contains("qs-hidden")).toBe(false)
   })
+
+  it("activates pan autoscroll on left hold, prevents auto-dimming while panning, and cleans up on deactivate", () => {
+    setPageMetrics({ scrollY: 600, innerHeight: 800, scrollHeight: 3000 })
+    const scrollByMock = vi.fn()
+    window.scrollBy = scrollByMock
+
+    activate({
+      ...DEFAULT_QUICK_SCROLL_CONFIG,
+      autoHide: true,
+      enableAutoScrollPan: true
+    })
+
+    const container = capturedShadowRoot!.querySelector(
+      ".qs-container"
+    ) as HTMLDivElement
+    container.getBoundingClientRect = () =>
+      ({
+        top: 360,
+        left: 740,
+        width: 48,
+        height: 80,
+        right: 788,
+        bottom: 440,
+        x: 740,
+        y: 360,
+        toJSON: () => ({})
+      }) as DOMRect
+
+    const downEvent = new MouseEvent("pointerdown", {
+      bubbles: true,
+      cancelable: true,
+      button: 0,
+      clientX: 764,
+      clientY: 440
+    })
+    Object.defineProperty(downEvent, "pointerId", { value: 1 })
+    container.dispatchEvent(downEvent)
+
+    vi.advanceTimersByTime(220)
+
+    const panZone = capturedShadowRoot!.querySelector(".qs-pan-zone")!
+    expect(panZone.classList.contains("qs-hidden")).toBe(false)
+    expect(container.classList.contains("qs-pan-active")).toBe(true)
+
+    // Auto-dim must not dim container while panning is active
+    vi.advanceTimersByTime(2500)
+    expect(container.classList.contains("qs-dimmed")).toBe(false)
+    expect(scrollByMock).toHaveBeenCalled()
+
+    deactivate()
+    expect(document.getElementById("browse-assist-quick-scroll-host")).toBeNull()
+  })
 })

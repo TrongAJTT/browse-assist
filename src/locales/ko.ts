@@ -491,12 +491,16 @@ export const ko: TranslationDict = {
           "이동 전 읽던 위치를 저장하여 클릭 한 번으로 돌아갈 수 있습니다.",
         hideOnNative: "자체 스크롤 버튼이 있으면 숨기기",
         hideOnNativeDesc:
-          "웹페이지에 고정된 맨 위로 버튼이 이미 있으면 자동으로 숨깁니다."
+          "웹페이지에 고정된 맨 위로 버튼이 이미 있으면 자동으로 숨깁니다.",
+        holdAutoScroll: "길게 눌러 자동 스크롤",
+        holdAutoScrollDesc:
+          "퀵 스크롤을 왼쪽 버튼으로 길게 누른 채 위아래로 드래그하면 관성과 함께 연속 스크롤됩니다."
       },
       logic: {
         scrollToTop: "맨 위로 스크롤",
         scrollToBottom: "맨 아래로 스크롤",
-        returnToPrevious: "이전 위치로 돌아가기"
+        returnToPrevious: "이전 위치로 돌아가기",
+        panScrollZone: "팬 자동 스크롤 영역"
       }
     },
     smoothScroll: {

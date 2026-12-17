@@ -499,12 +499,16 @@ export const vi: TranslationDict = {
           "Lưu vị trí đang đọc trước khi nhảy trang, cho phép quay lại chỉ với 1 nhấp.",
         hideOnNative: "Ẩn nếu trang có nút cuộn sẵn",
         hideOnNativeDesc:
-          "Tự động ẩn khi trang web đã có sẵn nút cuộn lên đầu trang cố định."
+          "Tự động ẩn khi trang web đã có sẵn nút cuộn lên đầu trang cố định.",
+        holdAutoScroll: "Nhấn giữ để cuộn liên tục",
+        holdAutoScrollDesc:
+          "Nhấn giữ chuột trái lên nút Quick Scroll rồi kéo lên hoặc xuống để cuộn mượt theo quán tính."
       },
       logic: {
         scrollToTop: "Cuộn lên đầu trang",
         scrollToBottom: "Cuộn xuống cuối trang",
-        returnToPrevious: "Quay lại vị trí trước đó"
+        returnToPrevious: "Quay lại vị trí trước đó",
+        panScrollZone: "Vùng điều khiển cuộn liên tục"
       }
     },
     smoothScroll: {

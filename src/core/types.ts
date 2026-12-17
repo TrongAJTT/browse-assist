@@ -402,6 +402,7 @@ export interface QuickScrollConfig {
   autoHide: boolean // Dim buttons when user stops scrolling
   enableReturnMemory: boolean // Remember previous scroll position and allow return for both top and bottom
   hideOnNativeButton?: boolean // Hide when page already has a fixed scroll-to-top button
+  enableAutoScrollPan?: boolean // Hold left click on Quick Scroll to pan-scroll smoothly
   position?: QuickScrollPosition // Legacy fallback
 }
 
@@ -413,6 +414,7 @@ export const DEFAULT_QUICK_SCROLL_CONFIG: QuickScrollConfig = {
   autoHide: true,
   enableReturnMemory: false,
   hideOnNativeButton: true,
+  enableAutoScrollPan: true,
   position: "bottom-right"
 }
 

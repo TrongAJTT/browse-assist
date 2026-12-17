@@ -499,12 +499,16 @@ export const fr: TranslationDict = {
           "Enregistre votre position de lecture pour y revenir en 1 clic.",
         hideOnNative: "Masquer si bouton natif présent",
         hideOnNativeDesc:
-          "Masque automatiquement si le site possède déjà un bouton haut de page."
+          "Masque automatiquement si le site possède déjà un bouton haut de page.",
+        holdAutoScroll: "Maintenir pour défiler",
+        holdAutoScrollDesc:
+          "Maintenez le clic gauche sur Quick Scroll et glissez vers le haut ou le bas pour défiler avec inertie."
       },
       logic: {
         scrollToTop: "Haut de page",
         scrollToBottom: "Bas de page",
-        returnToPrevious: "Revenir à la position précédente"
+        returnToPrevious: "Revenir à la position précédente",
+        panScrollZone: "Zone de défilement continu"
       }
     },
     smoothScroll: {

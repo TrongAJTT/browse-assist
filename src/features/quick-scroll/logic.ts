@@ -1,7 +1,7 @@
 /**
- * Quick Scroll Buttons - Content Script Logic
+ * Quick Scroll Buttons - Content Script Orchestrator
  * Creates isolated floating scroll-to-top & bottom buttons using Shadow DOM.
- * Features smart page luminance detection for dynamic light/dark contrast.
+ * Coordinates visibility, FAB context menu, Return Memory, and Hold-to-Pan Autoscroll.
  */
 
 import {
@@ -23,11 +23,16 @@ import {
   type ThemeMode
 } from "~core/types"
 import { hasNativeScrollButton } from "./nativeDetect"
+import { createPanController, type PanController } from "./panController"
+import { createPanOverlay, type PanOverlayController } from "./panOverlay"
+import {
+  createReturnMemoryController,
+  type ReturnMemoryController
+} from "./returnMemory"
 import {
   applyPlacementStyle,
   DOWN_ARROW_SVG,
   getQuickScrollStyles,
-  RETURN_SVG,
   UP_ARROW_SVG
 } from "./styles"
 
@@ -43,17 +48,15 @@ let btnTop: HTMLButtonElement | null = null
 let btnBottom: HTMLButtonElement | null = null
 let styleElement: HTMLStyleElement | null = null
 
+// Feature Sub-Controllers
+let returnMemoryController: ReturnMemoryController | null = null
+let panOverlayController: PanOverlayController | null = null
+let panController: PanController | null = null
+let unbindFabRightClick: (() => void) | null = null
+
 // Mutation observer for theme changes on webpage
 let themeObserver: MutationObserver | null = null
 
-// Single-slot return memory state
-interface ReturnMemorySlot {
-  scrollY: number
-  target: "top" | "bottom"
-}
-
-let returnMemory: ReturnMemorySlot | null = null
-let memoryTimer: number | null = null
 let hideTimer: number | null = null
 let isTicking = false
 let isSmoothScrolling = false
@@ -69,6 +72,21 @@ function updateThemeStyles(): void {
     if (styleElement) {
       styleElement.textContent = getQuickScrollStyles(detectedTheme)
     }
+  }
+}
+
+function getResolvedEdge(): "left" | "right" {
+  const placement = normalizeEdgePlacement(
+    currentConfig.placement ?? currentConfig.position,
+    DEFAULT_QUICK_SCROLL_CONFIG.placement
+  )
+  return placement.edge === "left" ? "left" : "right"
+}
+
+function clearHideTimer(): void {
+  if (hideTimer !== null) {
+    clearTimeout(hideTimer)
+    hideTimer = null
   }
 }
 
@@ -88,7 +106,8 @@ function createShadowDOM(): void {
   containerElement = document.createElement("div")
   containerElement.className = "qs-container"
   applyPlacementStyle(containerElement, currentConfig)
-  bindFabRightClick(containerElement, {
+
+  unbindFabRightClick = bindFabRightClick(containerElement, {
     allowedEdges: ["left", "right"],
     getInitialPlacement: () =>
       normalizeEdgePlacement(
@@ -103,10 +122,8 @@ function createShadowDOM(): void {
     }),
     getTheme: () => detectedTheme,
     onInteractionStart: () => {
-      if (hideTimer) {
-        clearTimeout(hideTimer)
-        hideTimer = null
-      }
+      panController?.cancel()
+      clearHideTimer()
       containerElement?.classList.remove("qs-dimmed")
     },
     onPreview: (placement) => {
@@ -188,7 +205,10 @@ function createShadowDOM(): void {
   // Button Scroll to Bottom
   btnBottom = document.createElement("button")
   btnBottom.className = "qs-button qs-hidden"
-  btnBottom.setAttribute("aria-label", t("features.quickScroll.logic.scrollToBottom"))
+  btnBottom.setAttribute(
+    "aria-label",
+    t("features.quickScroll.logic.scrollToBottom")
+  )
   btnBottom.title = t("features.quickScroll.logic.scrollToBottom")
   btnBottom.innerHTML = DOWN_ARROW_SVG
   btnBottom.addEventListener("click", handleScrollBottomClick)
@@ -198,6 +218,34 @@ function createShadowDOM(): void {
 
   shadowRoot.appendChild(styleElement)
   shadowRoot.appendChild(containerElement)
+
+  returnMemoryController = createReturnMemoryController(btnTop, btnBottom)
+  panOverlayController = createPanOverlay(shadowRoot)
+  panController = createPanController({
+    container: containerElement,
+    overlay: panOverlayController,
+    isEnabled: () =>
+      currentConfig.enableAutoScrollPan ??
+      DEFAULT_QUICK_SCROLL_CONFIG.enableAutoScrollPan ??
+      true,
+    canStart: () =>
+      !isFabContextMenuOpen() &&
+      !isFabRepositioning() &&
+      !containerElement?.classList.contains("qs-hidden"),
+    getEdge: getResolvedEdge,
+    getAriaLabel: () => t("features.quickScroll.logic.panScrollZone"),
+    scrollBy: (dx, dy) => window.scrollBy(dx, dy),
+    getScrollY: () => window.scrollY || document.documentElement.scrollTop || 0,
+    onPanStart: () => {
+      clearHideTimer()
+      containerElement?.classList.remove("qs-dimmed")
+      returnMemoryController?.reset()
+      window.dispatchEvent(new CustomEvent("browse-assist:cancel-scroll"))
+    },
+    onPanEnd: () => {
+      updateButtonsVisibility()
+    }
+  })
 
   document.documentElement.appendChild(hostElement)
 
@@ -218,34 +266,20 @@ function handleScrollTopClick(e: MouseEvent): void {
   e.preventDefault()
   window.dispatchEvent(new CustomEvent("browse-assist:cancel-scroll"))
 
-  if (returnMemory?.target === "top" && returnMemory.scrollY > 0) {
+  const savedY = returnMemoryController?.tryConsumeReturn("top")
+  if (savedY !== null && savedY !== undefined) {
     window.scrollTo({
-      top: returnMemory.scrollY,
+      top: savedY,
       behavior: "smooth"
     })
-    resetReturnMemory()
     return
   }
 
-  resetReturnMemory()
+  returnMemoryController?.reset()
 
   const scrollY = window.scrollY || document.documentElement.scrollTop || 0
-
   if (currentConfig.enableReturnMemory && scrollY > 0) {
-    returnMemory = {
-      scrollY,
-      target: "top"
-    }
-
-    if (btnTop) {
-      btnTop.title = t("features.quickScroll.logic.returnToPrevious")
-      btnTop.innerHTML = RETURN_SVG
-    }
-
-    if (memoryTimer) clearTimeout(memoryTimer)
-    memoryTimer = window.setTimeout(() => {
-      resetReturnMemory()
-    }, 6000)
+    returnMemoryController?.savePosition("top", scrollY)
   }
 
   window.scrollTo({
@@ -259,16 +293,16 @@ function handleScrollBottomClick(e: MouseEvent): void {
   e.preventDefault()
   window.dispatchEvent(new CustomEvent("browse-assist:cancel-scroll"))
 
-  if (returnMemory?.target === "bottom" && returnMemory.scrollY >= 0) {
+  const savedY = returnMemoryController?.tryConsumeReturn("bottom")
+  if (savedY !== null && savedY !== undefined) {
     window.scrollTo({
-      top: returnMemory.scrollY,
+      top: savedY,
       behavior: "smooth"
     })
-    resetReturnMemory()
     return
   }
 
-  resetReturnMemory()
+  returnMemoryController?.reset()
 
   const scrollY = window.scrollY || document.documentElement.scrollTop || 0
   const maxScroll = Math.max(
@@ -277,42 +311,13 @@ function handleScrollBottomClick(e: MouseEvent): void {
   )
 
   if (currentConfig.enableReturnMemory && scrollY < maxScroll - 100) {
-    returnMemory = {
-      scrollY,
-      target: "bottom"
-    }
-
-    if (btnBottom) {
-      btnBottom.title = t("features.quickScroll.logic.returnToPrevious")
-      btnBottom.innerHTML = RETURN_SVG
-    }
-
-    if (memoryTimer) clearTimeout(memoryTimer)
-    memoryTimer = window.setTimeout(() => {
-      resetReturnMemory()
-    }, 6000)
+    returnMemoryController?.savePosition("bottom", scrollY)
   }
 
   window.scrollTo({
     top: maxScroll,
     behavior: "smooth"
   })
-}
-
-function resetReturnMemory(): void {
-  returnMemory = null
-  if (memoryTimer) {
-    clearTimeout(memoryTimer)
-    memoryTimer = null
-  }
-  if (btnTop) {
-    btnTop.title = t("features.quickScroll.logic.scrollToTop")
-    btnTop.innerHTML = UP_ARROW_SVG
-  }
-  if (btnBottom) {
-    btnBottom.title = t("features.quickScroll.logic.scrollToBottom")
-    btnBottom.innerHTML = DOWN_ARROW_SVG
-  }
 }
 
 function updateButtonsVisibility(): void {
@@ -341,11 +346,12 @@ function updateButtonsVisibility(): void {
   }
 
   const distanceToBottom = totalHeight - (scrollY + viewportHeight)
+  const activeReturnTarget = returnMemoryController?.getActiveTarget()
 
-  const hasActiveTopReturn = returnMemory?.target === "top"
+  const hasActiveTopReturn = activeReturnTarget === "top"
   const canScrollUp = scrollY > SCROLL_THRESHOLD || hasActiveTopReturn
 
-  const hasActiveBottomReturn = returnMemory?.target === "bottom"
+  const hasActiveBottomReturn = activeReturnTarget === "bottom"
   const canScrollDown =
     (currentConfig.buttonsMode === "both" &&
       scrollY > SCROLL_THRESHOLD &&
@@ -364,7 +370,7 @@ function updateButtonsVisibility(): void {
   } else {
     btnTop.classList.add("qs-hidden")
     if (hasActiveTopReturn) {
-      resetReturnMemory()
+      returnMemoryController?.reset()
     }
   }
 
@@ -373,24 +379,25 @@ function updateButtonsVisibility(): void {
   } else {
     btnBottom.classList.add("qs-hidden")
     if (hasActiveBottomReturn) {
-      resetReturnMemory()
+      returnMemoryController?.reset()
     }
   }
 
   if (currentConfig.autoHide) {
     containerElement.classList.remove("qs-dimmed")
 
-    if (hideTimer) clearTimeout(hideTimer)
+    clearHideTimer()
     hideTimer = window.setTimeout(() => {
-      if (!isFabContextMenuOpen() && !isFabRepositioning()) {
+      if (
+        !isFabContextMenuOpen() &&
+        !isFabRepositioning() &&
+        !panController?.isActive()
+      ) {
         containerElement?.classList.add("qs-dimmed")
       }
     }, 2400)
   } else {
-    if (hideTimer) {
-      clearTimeout(hideTimer)
-      hideTimer = null
-    }
+    clearHideTimer()
     containerElement.classList.remove("qs-dimmed")
   }
 }
@@ -429,11 +436,26 @@ export function activate(
     createShadowDOM()
     window.addEventListener("scroll", onScroll, { passive: true })
     window.addEventListener("resize", onScroll, { passive: true })
-    window.addEventListener("browse-assist:smooth-scroll-start", onSmoothScrollStart)
-    window.addEventListener("browse-assist:smooth-scroll-end", onSmoothScrollEnd)
+    window.addEventListener(
+      "browse-assist:smooth-scroll-start",
+      onSmoothScrollStart
+    )
+    window.addEventListener(
+      "browse-assist:smooth-scroll-end",
+      onSmoothScrollEnd
+    )
   } else if (containerElement) {
     applyPlacementStyle(containerElement, currentConfig)
     updateThemeStyles()
+    if (
+      !(
+        currentConfig.enableAutoScrollPan ??
+        DEFAULT_QUICK_SCROLL_CONFIG.enableAutoScrollPan ??
+        true
+      )
+    ) {
+      panController?.cancel()
+    }
   }
 
   updateButtonsVisibility()
@@ -445,22 +467,30 @@ export function deactivate(): void {
 
   window.removeEventListener("scroll", onScroll)
   window.removeEventListener("resize", onScroll)
-  window.removeEventListener("browse-assist:smooth-scroll-start", onSmoothScrollStart)
-  window.removeEventListener("browse-assist:smooth-scroll-end", onSmoothScrollEnd)
+  window.removeEventListener(
+    "browse-assist:smooth-scroll-start",
+    onSmoothScrollStart
+  )
+  window.removeEventListener(
+    "browse-assist:smooth-scroll-end",
+    onSmoothScrollEnd
+  )
 
   if (themeObserver) {
     themeObserver.disconnect()
     themeObserver = null
   }
 
-  if (hideTimer) {
-    clearTimeout(hideTimer)
-    hideTimer = null
-  }
-  if (memoryTimer) {
-    clearTimeout(memoryTimer)
-    memoryTimer = null
-  }
+  clearHideTimer()
+
+  panController?.destroy()
+  panController = null
+  panOverlayController?.destroy()
+  panOverlayController = null
+  returnMemoryController?.destroy()
+  returnMemoryController = null
+  unbindFabRightClick?.()
+  unbindFabRightClick = null
 
   if (hostElement && hostElement.parentNode) {
     hostElement.parentNode.removeChild(hostElement)
@@ -472,7 +502,6 @@ export function deactivate(): void {
   btnTop = null
   btnBottom = null
   styleElement = null
-  returnMemory = null
   isSmoothScrolling = false
   isTicking = false
 }

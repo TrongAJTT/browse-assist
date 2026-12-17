@@ -499,12 +499,16 @@ export const de: TranslationDict = {
           "Leseposition beim Wegspringen merken und per 1 Klick zurückkehren.",
         hideOnNative: "Bei nativem Scroll-Button ausblenden",
         hideOnNativeDesc:
-          "Automatisch ausblenden, wenn die Webseite bereits einen eigenen Nach-oben-Button hat."
+          "Automatisch ausblenden, wenn die Webseite bereits einen eigenen Nach-oben-Button hat.",
+        holdAutoScroll: "Halten für Pan-Autoscroll",
+        holdAutoScrollDesc:
+          "Linke Maustaste auf Quick Scroll gedrückt halten und nach oben oder unten ziehen, um mit Trägheit zu scrollen."
       },
       logic: {
         scrollToTop: "Nach oben scrollen",
         scrollToBottom: "Nach unten scrollen",
-        returnToPrevious: "Zur vorherigen Position zurückkehren"
+        returnToPrevious: "Zur vorherigen Position zurückkehren",
+        panScrollZone: "Pan-Autoscroll-Bereich"
       }
     },
     smoothScroll: {

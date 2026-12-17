@@ -498,12 +498,16 @@ export const es: TranslationDict = {
           "Guarda tu punto de lectura al saltar, permitiendo volver con 1 clic.",
         hideOnNative: "Ocultar si hay botón nativo",
         hideOnNativeDesc:
-          "Oculta automáticamente si la web ya incluye un botón fijo para subir."
+          "Oculta automáticamente si la web ya incluye un botón fijo para subir.",
+        holdAutoScroll: "Mantener para autoscroll",
+        holdAutoScrollDesc:
+          "Mantén pulsado el botón izquierdo en Quick Scroll y arrastra arriba o abajo para desplazarte con inercia."
       },
       logic: {
         scrollToTop: "Ir arriba",
         scrollToBottom: "Ir abajo",
-        returnToPrevious: "Volver a la posición anterior"
+        returnToPrevious: "Volver a la posición anterior",
+        panScrollZone: "Zona de desplazamiento continuo"
       }
     },
     smoothScroll: {

@@ -499,12 +499,16 @@ export const en = {
           "Save your exact reading spot upon jumping away, allowing 1-click return to where you were.",
         hideOnNative: "Hide on Native Scroll Button",
         hideOnNativeDesc:
-          "Automatically hide when the webpage already provides a fixed scroll-to-top button."
+          "Automatically hide when the webpage already provides a fixed scroll-to-top button.",
+        holdAutoScroll: "Hold-to-Pan Autoscroll",
+        holdAutoScrollDesc:
+          "Hold left mouse button on Quick Scroll and drag up or down to scroll continuously with inertia."
       },
       logic: {
         scrollToTop: "Scroll to top",
         scrollToBottom: "Scroll to bottom",
-        returnToPrevious: "Return to previous position"
+        returnToPrevious: "Return to previous position",
+        panScrollZone: "Pan autoscroll zone"
       }
     },
     smoothScroll: {

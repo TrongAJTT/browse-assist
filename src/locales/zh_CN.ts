@@ -471,12 +471,16 @@ export const zh_CN: TranslationDict = {
         scrollMemory: "滚动位置记忆",
         scrollMemoryDesc: "跳转时保存当前阅读位置，支持一键返回原处。",
         hideOnNative: "网页自带按钮时隐藏",
-        hideOnNativeDesc: "当网页已提供固定回到顶部按钮时自动隐藏。"
+        hideOnNativeDesc: "当网页已提供固定回到顶部按钮时自动隐藏。",
+        holdAutoScroll: "长按平移自动滚动",
+        holdAutoScrollDesc:
+          "在快捷滚动按钮上长按鼠标左键并上下拖动，即可带惯性地连续滚动。"
       },
       logic: {
         scrollToTop: "滚动到顶部",
         scrollToBottom: "滚动到底部",
-        returnToPrevious: "返回之前的位置"
+        returnToPrevious: "返回之前的位置",
+        panScrollZone: "平移自动滚动区域"
       }
     },
     smoothScroll: {

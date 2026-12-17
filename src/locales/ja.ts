@@ -498,12 +498,16 @@ export const ja: TranslationDict = {
           "移動前の閲覧位置を保存し、1クリックで元の場所に戻れます。",
         hideOnNative: "ページ固有ボタンがある場合は隠す",
         hideOnNativeDesc:
-          "サイトに固定のトップへ戻るボタンがある場合、自動的に非表示にします。"
+          "サイトに固定のトップへ戻るボタンがある場合、自動的に非表示にします。",
+        holdAutoScroll: "長押しパンオートスクロール",
+        holdAutoScrollDesc:
+          "クイックスクロールを左長押しして上下にドラッグすると、慣性付きで連続スクロールします。"
       },
       logic: {
         scrollToTop: "先頭へスクロール",
         scrollToBottom: "末尾へスクロール",
-        returnToPrevious: "前の位置に戻る"
+        returnToPrevious: "前の位置に戻る",
+        panScrollZone: "パンオートスクロール領域"
       }
     },
     smoothScroll: {
