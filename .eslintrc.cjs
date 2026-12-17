@@ -100,7 +100,12 @@ module.exports = {
   },
   overrides: [
     {
-      files: ["**/__tests__/**", "src/locales/**"],
+      files: [
+        "**/__tests__/**",
+        "src/locales/**",
+        "e2e/**",
+        "playwright.config.ts"
+      ],
       rules: {
         "i18next/no-literal-string": "off"
       }
@@ -111,6 +116,8 @@ module.exports = {
     "dist/",
     ".plasmo/",
     "node_modules/",
+    "playwright-report/",
+    "test-results/",
     "*.mjs"
   ]
 };
