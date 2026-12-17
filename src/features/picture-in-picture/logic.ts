@@ -14,6 +14,7 @@ import { t } from "~core/i18n"
 import { MESSAGE_TYPES, sendToBackground } from "~core/messaging"
 import { openExtensionPopup } from "~core/popupHelper"
 import { createShadowHost } from "~core/shadowHost"
+import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import { updateStoredSettings } from "~core/storage"
 import { removeContentToast, showContentToast } from "~core/toast"
 import {
@@ -60,7 +61,7 @@ function ensureHoverButton(): HTMLButtonElement {
 
   const { host, shadow } = createShadowHost(
     "browse-assist-pip-hover-host",
-    2147483645
+    OVERLAY_Z_INDEX.fab
   )
   hoverButtonHost = host
 
@@ -73,20 +74,20 @@ function ensureHoverButton(): HTMLButtonElement {
     position: fixed;
     top: 0;
     left: 0;
-    z-index: 2147483645;
+    z-index: ${OVERLAY_Z_INDEX.fab};
     display: none;
     align-items: center;
     justify-content: center;
     gap: 5px;
     padding: 4px 10px;
-    border-radius: 9999px;
-    background: rgba(18, 18, 22, 0.85);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.4), 0 0 0 1px rgba(0, 0, 0, 0.25);
-    color: #ffffff;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    border-radius: var(--ba-radius-pill);
+    background: var(--ba-surface-glass-soft);
+    backdrop-filter: var(--ba-blur-md);
+    -webkit-backdrop-filter: var(--ba-blur-md);
+    border: 1px solid var(--ba-border);
+    box-shadow: var(--ba-shadow-sm);
+    color: var(--ba-text-primary);
+    font-family: var(--ba-font-sans);
     font-size: 11px;
     font-weight: 600;
     cursor: pointer;
@@ -94,19 +95,19 @@ function ensureHoverButton(): HTMLButtonElement {
     pointer-events: auto;
     opacity: 0;
     transform: scale(0.92);
-    transition: opacity 0.15s ease-out, transform 0.15s ease-out, background 0.12s ease, border-color 0.12s ease;
+    transition: opacity 0.15s ease-out, transform 0.15s ease-out, background var(--ba-duration-fast) ease, border-color var(--ba-duration-fast) ease;
   `
 
   btn.innerHTML = `
-    <span style="display:flex;align-items:center;color:#818cf8;">${PIP_ICON_SVG}</span>
+    <span style="display:flex;align-items:center;color:var(--ba-accent-soft);">${PIP_ICON_SVG}</span>
     <span style="letter-spacing:0.02em;">PiP</span>
   `
 
   btn.addEventListener("mouseenter", () => {
     isPointerOverHoverButton = true
     btn.style.opacity = "1"
-    btn.style.background = "rgba(30, 27, 75, 0.95)"
-    btn.style.borderColor = "rgba(129, 140, 248, 0.6)"
+    btn.style.background = "var(--ba-accent-hover)"
+    btn.style.borderColor = "var(--ba-accent-border)"
     btn.style.transform = "scale(1.05)"
     if (hoverHideTimeout) {
       clearTimeout(hoverHideTimeout)
@@ -119,8 +120,8 @@ function ensureHoverButton(): HTMLButtonElement {
     if (isFabInteractionLocked) return
     const idleOpacity = String(currentConfig.hoverButtonOpacity ?? 1)
     btn.style.opacity = idleOpacity
-    btn.style.background = "rgba(18, 18, 22, 0.85)"
-    btn.style.borderColor = "rgba(255, 255, 255, 0.2)"
+    btn.style.background = "var(--ba-surface-glass-soft)"
+    btn.style.borderColor = "var(--ba-border)"
     btn.style.transform = "scale(1)"
     hideHoverButtonNow()
   })

@@ -14,6 +14,8 @@ import {
 } from "~core/fab"
 import { t } from "~core/i18n"
 import { openExtensionPopup } from "~core/popupHelper"
+import { applyShadowTheme, createShadowHost } from "~core/shadowHost"
+import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import {
   getStoredSettings,
   getStoredSiteRules,
@@ -166,15 +168,22 @@ function handleDocumentKeyDown(e: KeyboardEvent): void {
 function createDOM(): void {
   if (hostElement && document.documentElement.contains(hostElement)) return
 
-  hostElement = document.createElement("div")
-  hostElement.id = "browse-assist-quick-hub-host"
-  hostElement.setAttribute("data-browse-assist-internal", "true")
-
-  shadowRoot = hostElement.attachShadow({ mode: "closed" })
-
   detectedTheme = detectPageTheme(cachedSettings?.theme ?? "system")
+  const { host, shadow } = createShadowHost("browse-assist-quick-hub-host", {
+    mode: "closed",
+    theme: detectedTheme,
+    zIndex: OVERLAY_Z_INDEX.hud,
+    hostCssText: `
+      all: initial;
+      position: static;
+      z-index: ${OVERLAY_Z_INDEX.hud};
+    `
+  })
+  hostElement = host
+  shadowRoot = shadow
+
   styleElement = document.createElement("style")
-  styleElement.textContent = getShadowStyles(currentConfig, detectedTheme)
+  styleElement.textContent = getShadowStyles(currentConfig)
 
   // Floating trigger button
   triggerBtn = document.createElement("button")
@@ -220,7 +229,7 @@ function createDOM(): void {
     onPreview: (placement) => {
       currentConfig = { ...currentConfig, placement }
       if (styleElement) {
-        styleElement.textContent = getShadowStyles(currentConfig, detectedTheme)
+        styleElement.textContent = getShadowStyles(currentConfig)
       }
     },
     onCommit: async (placement) => {
@@ -290,14 +299,13 @@ function createDOM(): void {
   shadowRoot.appendChild(styleElement)
   shadowRoot.appendChild(triggerBtn)
   shadowRoot.appendChild(menuCard)
-
-  document.documentElement.appendChild(hostElement)
 }
 
 function updateStyles(): void {
   detectedTheme = detectPageTheme(cachedSettings?.theme ?? "system")
+  applyShadowTheme(hostElement, detectedTheme)
   if (styleElement) {
-    styleElement.textContent = getShadowStyles(currentConfig, detectedTheme)
+    styleElement.textContent = getShadowStyles(currentConfig)
   }
   if (triggerBtn) {
     if (currentConfig.hoverToReveal) {

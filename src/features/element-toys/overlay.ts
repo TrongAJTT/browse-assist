@@ -1,5 +1,6 @@
 import { t } from "~core/i18n"
 import { createShadowHost } from "~core/shadowHost"
+import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import type { ElementToysConfig, ElementToysMode } from "~core/types"
 
 import { MODE_COLORS, ELEMENT_TOYS_CONTAINER_ID } from "./constants"
@@ -53,7 +54,7 @@ export class OverlayView {
       width: 100vw;
       height: 100vh;
       pointer-events: none;
-      z-index: 2147483647;
+      z-index: ${OVERLAY_Z_INDEX.hud};
       display: none;
     `
 
@@ -63,10 +64,10 @@ export class OverlayView {
     this.flowDivider.style.cssText = `
       position: fixed;
       pointer-events: none;
-      background: #10b981;
-      box-shadow: 0 0 10px #10b981, 0 0 2px #ffffff;
-      border-radius: 9999px;
-      z-index: 2147483647;
+      background: var(--ba-success);
+      box-shadow: 0 0 10px var(--ba-success), 0 0 2px #ffffff;
+      border-radius: var(--ba-radius-pill);
+      z-index: ${OVERLAY_Z_INDEX.hud};
       transition: all 0.05s ease-out;
       display: none;
     `
@@ -93,15 +94,15 @@ export class OverlayView {
         position: absolute;
         top: -26px;
         left: 0;
-        background: #18181b;
-        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        background: var(--ba-surface-app);
+        font-family: var(--ba-font-mono);
         font-size: 11px;
         font-weight: 600;
         padding: 3px 8px;
-        border-radius: 5px;
+        border-radius: var(--ba-radius-sm);
         white-space: nowrap;
         pointer-events: none;
-        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+        box-shadow: var(--ba-shadow-sm);
         display: flex;
         align-items: center;
         gap: 5px;

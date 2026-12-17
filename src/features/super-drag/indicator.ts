@@ -5,6 +5,7 @@
 import { escapeHtml } from "~core/escapeHtml"
 import { t } from "~core/i18n"
 import { createShadowHost } from "~core/shadowHost"
+import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import {
   DEFAULT_SUPER_DRAG_CONFIG,
   type SuperDragAction,
@@ -233,26 +234,26 @@ function getOrCreateIndicator(): HTMLDivElement {
     indicatorElement.id = "browse-assist-drag-indicator"
     indicatorElement.style.cssText = `
       position: fixed;
-      z-index: 2147483647;
+      z-index: ${OVERLAY_Z_INDEX.hud};
       display: flex;
       align-items: center;
       gap: 8px;
       padding: 7px 14px;
-      border-radius: 9999px;
-      background: #0f172a;
-      color: #f8fafc;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      border-radius: var(--ba-radius-pill);
+      background: var(--ba-surface-app);
+      color: var(--ba-text-primary);
+      font-family: var(--ba-font-sans);
       font-size: 12px;
       font-weight: 600;
       letter-spacing: 0.02em;
-      border: 1px solid rgba(148, 163, 184, 0.25);
-      box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.4), 0 8px 10px -6px rgba(0, 0, 0, 0.3);
-      backdrop-filter: blur(8px);
+      border: 1px solid var(--ba-border-subtle);
+      box-shadow: var(--ba-shadow-md);
+      backdrop-filter: var(--ba-blur-sm);
       pointer-events: none;
       user-select: none;
       opacity: 0;
       transform: translate3d(-50%, -100%, 0) scale(0.92);
-      transition: opacity 0.15s ease-out, transform 0.15s cubic-bezier(0.16, 1, 0.3, 1), background-color 0.2s ease;
+      transition: opacity 0.15s ease-out, transform 0.15s var(--ba-ease-out), background-color 0.2s ease;
       white-space: nowrap;
     `
     shadow.appendChild(indicatorElement)
@@ -267,15 +268,15 @@ function getOrCreateRadialIndicator(): HTMLDivElement {
     radialElement.id = "browse-assist-radial-indicator"
     radialElement.style.cssText = `
       position: fixed;
-      z-index: 2147483647;
+      z-index: ${OVERLAY_Z_INDEX.hud};
       width: 220px;
       height: 220px;
       pointer-events: none;
       user-select: none;
       opacity: 0;
       transform: translate3d(-50%, -50%, 0) scale(0.9);
-      transition: opacity 0.16s ease-out, transform 0.16s cubic-bezier(0.16, 1, 0.3, 1);
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      transition: opacity 0.16s ease-out, transform 0.16s var(--ba-ease-out);
+      font-family: var(--ba-font-sans);
     `
     shadow.appendChild(radialElement)
   }
@@ -461,21 +462,21 @@ export function updateRadialIndicator(
       align-items: center;
       gap: 6px;
       padding: 5px 12px;
-      border-radius: 9999px;
-      background: #0f172a;
-      color: #f8fafc;
+      border-radius: var(--ba-radius-pill);
+      background: var(--ba-surface-app);
+      color: var(--ba-text-primary);
       font-size: 11.5px;
       font-weight: 600;
       letter-spacing: 0.01em;
       white-space: nowrap;
       border: 1px solid ${pillBorder};
-      box-shadow: 0 10px 22px rgba(0, 0, 0, 0.48);
+      box-shadow: var(--ba-shadow-md);
       transition: all 0.15s ease;
     ">
       ${isExceeded
-      ? `<span style="color:#fca5a5;">${escapeHtml(t("features.superDrag.logic.exceededMax"))}</span>`
+      ? `<span style="color:var(--ba-danger-text);">${escapeHtml(t("features.superDrag.logic.exceededMax"))}</span>`
       : isDeadzone
-        ? `<span style="color:#fca5a5;">${escapeHtml(t("features.superDrag.logic.releaseToCancel"))}</span>`
+        ? `<span style="color:var(--ba-danger-text);">${escapeHtml(t("features.superDrag.logic.releaseToCancel"))}</span>`
         : `<span style="display:inline-flex;align-items:center;justify-content:center;width:14px;height:14px;flex-shrink:0;">${activeDisplay?.icon ?? ""}</span><span>${escapeHtml(activeDisplay?.shortLabel ?? "")}</span>`
     }
     </div>

@@ -103,20 +103,23 @@ describe("quick-hub content logic", () => {
     })
 
     await vi.waitFor(() => {
-      expect(capturedShadowRoot?.querySelector("style")).toBeTruthy()
+      expect(capturedShadowRoot?.querySelector('style:not([data-ba-base="true"])')).toBeTruthy()
     })
 
-    const styleText = capturedShadowRoot!.querySelector("style")!.textContent || ""
-    expect(styleText).toContain("rgba(255, 255, 255, 0.88)")
+    const host = document.getElementById("browse-assist-quick-hub-host")
+    expect(host?.getAttribute("data-ba-theme")).toBe("light")
+
+    const featureStyle = capturedShadowRoot!.querySelector('style:not([data-ba-base="true"])')!
+    const styleText = featureStyle.textContent || ""
+    expect(styleText).toContain("var(--ba-surface-glass-soft)")
     expect(styleText).toContain("width: 44px; height: 32px; border-radius: 9999px;")
     expect(styleText).toContain("opacity: 0.7;")
 
     // Switch to dark theme and circle shape dynamically
     document.documentElement.setAttribute("data-theme", "dark")
     updateQuickHubConfig({ buttonShape: "circle" })
-    const updatedStyle =
-      capturedShadowRoot!.querySelector("style")!.textContent || ""
-    expect(updatedStyle).toContain("rgba(18, 18, 24, 0.84)")
+    expect(host?.getAttribute("data-ba-theme")).toBe("dark")
+    const updatedStyle = featureStyle.textContent || ""
     expect(updatedStyle).toContain("width: 36px; height: 36px; border-radius: 9999px;")
   })
 

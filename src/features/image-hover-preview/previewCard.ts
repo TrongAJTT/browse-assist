@@ -2,6 +2,8 @@
  * Image Hover Preview - Shadow DOM Card, Footer, Pin Indicator & Morph Animator
  */
 
+import { applyShadowTheme, createShadowHost } from "~core/shadowHost"
+import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import {
   DEFAULT_IMAGE_HOVER_PREVIEW_CONFIG,
   type ImageHoverPreviewConfig
@@ -53,18 +55,21 @@ export class PreviewCardController {
       return
     }
 
-    this.hostElement = document.createElement("div")
-    this.hostElement.id = "browse-assist-image-preview-host"
-    this.hostElement.setAttribute("data-browse-assist-internal", "true")
-    this.hostElement.style.cssText = `
-      position: fixed;
-      inset: 0;
-      pointer-events: none;
-      z-index: 2147483646;
-    `
-    document.documentElement.appendChild(this.hostElement)
-
-    this.shadowRoot = this.hostElement.attachShadow({ mode: "closed" })
+    const { host, shadow } = createShadowHost(
+      "browse-assist-image-preview-host",
+      {
+        mode: "closed",
+        zIndex: OVERLAY_Z_INDEX.panel,
+        hostCssText: `
+          position: fixed;
+          inset: 0;
+          pointer-events: none;
+          z-index: ${OVERLAY_Z_INDEX.panel};
+        `
+      }
+    )
+    this.hostElement = host
+    this.shadowRoot = shadow
 
     const style = document.createElement("style")
     style.textContent = `
@@ -102,62 +107,34 @@ export class PreviewCardController {
         }
       }
       .ihp-card {
-        --ihp-bg: rgba(15, 23, 42, 0.96);
-        --ihp-border: rgba(255, 255, 255, 0.16);
-        --ihp-shadow: 0 20px 40px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.25);
-        --ihp-pin-shadow: 0 26px 56px rgba(0, 0, 0, 0.7), 0 0 0 1px rgba(255, 255, 255, 0.08);
-        --ihp-viewport-bg: rgba(0, 0, 0, 0.25);
-        --ihp-footer-bg: rgba(15, 23, 42, 0.98);
-        --ihp-footer-border: rgba(255, 255, 255, 0.09);
-        --ihp-text: #cbd5e1;
-        --ihp-pin-muted: rgba(148, 163, 184, 0.45);
-        --ihp-pin-accent: #38bdf8;
-        --ihp-hover-bg: rgba(255, 255, 255, 0.08);
-        --ihp-zoom-text: #94a3b8;
-        --ihp-zoom-hover: #f8fafc;
         position: fixed;
         display: none;
         flex-direction: column;
-        border-radius: 12px;
+        border-radius: var(--ba-radius-lg);
         overflow: hidden;
-        background: var(--ihp-bg);
-        border: 1px solid var(--ihp-border);
-        box-shadow: var(--ihp-shadow);
-        backdrop-filter: blur(12px);
-        -webkit-backdrop-filter: blur(12px);
+        background: var(--ba-surface-glass);
+        border: 1px solid var(--ba-border);
+        box-shadow: var(--ba-shadow-lg);
+        backdrop-filter: var(--ba-blur-md);
+        -webkit-backdrop-filter: var(--ba-blur-md);
         pointer-events: none;
         transition: box-shadow 0.14s ease-out;
-      }
-      .ihp-card[data-theme="light"] {
-        --ihp-bg: rgba(255, 255, 255, 0.96);
-        --ihp-border: rgba(15, 23, 42, 0.12);
-        --ihp-shadow: 0 18px 38px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(15, 23, 42, 0.06);
-        --ihp-pin-shadow: 0 24px 50px rgba(15, 23, 42, 0.25), 0 0 0 1px rgba(15, 23, 42, 0.1);
-        --ihp-viewport-bg: rgba(15, 23, 42, 0.04);
-        --ihp-footer-bg: rgba(248, 250, 252, 0.98);
-        --ihp-footer-border: rgba(15, 23, 42, 0.08);
-        --ihp-text: #334155;
-        --ihp-pin-muted: rgba(100, 116, 139, 0.5);
-        --ihp-pin-accent: #0284c7;
-        --ihp-hover-bg: rgba(15, 23, 42, 0.06);
-        --ihp-zoom-text: #64748b;
-        --ihp-zoom-hover: #0f172a;
       }
       .ihp-card.ihp-visible {
         display: flex;
       }
       .ihp-card.ihp-pinned {
         pointer-events: auto;
-        box-shadow: var(--ihp-pin-shadow);
+        box-shadow: var(--ba-shadow-lg);
       }
       .ihp-card.ihp-visible[data-animation="zoom"] {
-        animation: ihp-zoom-in 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+        animation: ihp-zoom-in 0.16s var(--ba-ease-out) both;
       }
       .ihp-card.ihp-visible[data-animation="fade"] {
         animation: ihp-fade-in 0.14s ease-out both;
       }
       .ihp-card.ihp-visible[data-animation="slide"] {
-        animation: ihp-slide-in 0.16s cubic-bezier(0.16, 1, 0.3, 1) both;
+        animation: ihp-slide-in 0.16s var(--ba-ease-out) both;
       }
       .ihp-card.ihp-visible[data-animation="none"],
       .ihp-card.ihp-visible[data-animation="morph"] {
@@ -171,7 +148,7 @@ export class PreviewCardController {
       .ihp-viewport {
         position: relative;
         overflow: hidden;
-        background: var(--ihp-viewport-bg);
+        background: var(--ba-surface-viewport);
         user-select: none;
       }
       .ihp-card.ihp-pinned .ihp-viewport {
@@ -197,12 +174,12 @@ export class PreviewCardController {
         gap: 8px;
         min-height: 28px;
         padding: 4px 10px;
-        background: var(--ihp-footer-bg);
-        border-top: 1px solid var(--ihp-footer-border);
-        font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        background: var(--ba-surface-glass);
+        border-top: 1px solid var(--ba-border-divider);
+        font-family: var(--ba-font-mono);
         font-size: 11px;
         font-weight: 600;
-        color: var(--ihp-text);
+        color: var(--ba-text-secondary);
         user-select: none;
       }
       .ihp-footer.ihp-footer-visible {
@@ -223,16 +200,16 @@ export class PreviewCardController {
         border-radius: 5px;
         border: none;
         background: transparent;
-        color: var(--ihp-pin-muted);
+        color: var(--ba-text-faint);
         cursor: default;
-        transition: color 0.12s ease, background-color 0.12s ease;
+        transition: color var(--ba-duration-fast) ease, background-color var(--ba-duration-fast) ease;
       }
       .ihp-card.ihp-pinned .ihp-pin-btn {
-        color: var(--ihp-pin-accent);
+        color: var(--ba-info);
         cursor: pointer;
       }
       .ihp-card.ihp-pinned .ihp-pin-btn:hover {
-        background: var(--ihp-hover-bg);
+        background: var(--ba-surface-hover);
       }
       .ihp-zoom-badge {
         display: none;
@@ -240,23 +217,23 @@ export class PreviewCardController {
         padding: 0;
         border: none;
         background: transparent;
-        color: var(--ihp-zoom-text);
+        color: var(--ba-text-muted);
         font-family: inherit;
         font-size: 11px;
         font-weight: 600;
         font-variant-numeric: tabular-nums;
         cursor: pointer;
-        transition: color 0.12s ease;
+        transition: color var(--ba-duration-fast) ease;
       }
       .ihp-zoom-badge:hover {
-        color: var(--ihp-zoom-hover);
+        color: var(--ba-text-primary);
       }
       .ihp-zoom-badge.ihp-zoom-visible {
         display: inline-flex;
       }
       .ihp-badge {
         margin-left: auto;
-        color: var(--ihp-text);
+        color: var(--ba-text-secondary);
         white-space: nowrap;
       }
     `
@@ -465,6 +442,7 @@ export class PreviewCardController {
   }
 
   public setTheme(theme: "dark" | "light"): void {
+    applyShadowTheme(this.hostElement, theme)
     if (!this.cardElement) return
     this.cardElement.dataset.theme = theme
   }

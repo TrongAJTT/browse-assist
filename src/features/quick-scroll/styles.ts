@@ -2,6 +2,7 @@
  * Quick Scroll - Shadow DOM Icons, Styles & Placement Helpers
  */
 
+import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import {
   DEFAULT_QUICK_SCROLL_CONFIG,
   normalizeEdgePlacement,
@@ -25,27 +26,18 @@ export const DOWN_ARROW_SVG = `
   </svg>
 `
 
-export function getQuickScrollStyles(theme: "dark" | "light"): string {
-  const isDark = theme === "dark"
-
+export function getQuickScrollStyles(): string {
   return `
-    :host {
-      all: initial;
-      z-index: 2147483645;
-      position: fixed;
-      pointer-events: none;
-    }
-
     .qs-container {
       position: fixed;
       display: flex;
       flex-direction: column;
       gap: 6px;
       padding: 5px;
-      z-index: 2147483645;
+      z-index: ${OVERLAY_Z_INDEX.fab};
       pointer-events: auto;
       opacity: var(--qs-opacity, 1);
-      transition: opacity 0.3s cubic-bezier(0.16, 1, 0.3, 1), transform 0.3s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: opacity 0.3s var(--ba-ease-out), transform 0.3s var(--ba-ease-out);
       user-select: none;
       -webkit-user-select: none;
     }
@@ -98,37 +90,26 @@ export function getQuickScrollStyles(theme: "dark" | "light"): string {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      border-radius: 9999px;
+      border-radius: var(--ba-radius-pill);
       cursor: pointer;
-      transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+      transition: all 0.2s var(--ba-ease-out);
       outline: none;
       padding: 0;
       margin: 0;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      ${
-        isDark
-          ? `
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        background: rgba(15, 23, 42, 0.72);
-        color: #f8fafc;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.2);
-      `
-          : `
-        border: 1px solid rgba(0, 0, 0, 0.12);
-        background: rgba(255, 255, 255, 0.84);
-        color: #0f172a;
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
-      `
-      }
+      backdrop-filter: var(--ba-blur-md);
+      -webkit-backdrop-filter: var(--ba-blur-md);
+      border: 1px solid var(--ba-border);
+      background: var(--ba-surface-glass-soft);
+      color: var(--ba-text-primary);
+      box-shadow: var(--ba-shadow-sm);
     }
 
     .qs-button:hover {
-      background: ${isDark ? "#6366f1" : "#4f46e5"};
+      background: var(--ba-accent);
       color: #ffffff;
-      border-color: ${isDark ? "rgba(99, 102, 241, 0.6)" : "rgba(79, 70, 229, 0.6)"};
+      border-color: var(--ba-border-focus);
       transform: scale(1.1);
-      box-shadow: 0 6px 20px ${isDark ? "rgba(99, 102, 241, 0.45)" : "rgba(79, 70, 229, 0.35)"};
+      box-shadow: 0 6px 20px var(--ba-accent-glow);
     }
 
     .qs-button:active {
@@ -144,23 +125,13 @@ export function getQuickScrollStyles(theme: "dark" | "light"): string {
     .qs-container[data-shape="capsule"] {
       gap: 0;
       padding: 0;
-      border-radius: 9999px;
+      border-radius: var(--ba-radius-pill);
       overflow: hidden;
-      backdrop-filter: blur(12px);
-      -webkit-backdrop-filter: blur(12px);
-      ${
-        isDark
-          ? `
-        border: 1px solid rgba(255, 255, 255, 0.18);
-        background: rgba(15, 23, 42, 0.76);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.35), 0 1px 3px rgba(0, 0, 0, 0.2);
-      `
-          : `
-        border: 1px solid rgba(0, 0, 0, 0.12);
-        background: rgba(255, 255, 255, 0.88);
-        box-shadow: 0 4px 14px rgba(0, 0, 0, 0.12), 0 1px 3px rgba(0, 0, 0, 0.08);
-      `
-      }
+      backdrop-filter: var(--ba-blur-md);
+      -webkit-backdrop-filter: var(--ba-blur-md);
+      border: 1px solid var(--ba-border);
+      background: var(--ba-surface-glass-soft);
+      box-shadow: var(--ba-shadow-sm);
     }
 
     .qs-container[data-shape="capsule"] .qs-button {
@@ -175,13 +146,13 @@ export function getQuickScrollStyles(theme: "dark" | "light"): string {
     }
 
     .qs-container[data-shape="capsule"] .qs-button + .qs-button:not(.qs-hidden) {
-      border-top: 1px solid ${isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(0, 0, 0, 0.08)"};
+      border-top: 1px solid var(--ba-border-divider);
     }
 
     .qs-container[data-shape="capsule"] .qs-button:hover {
       transform: none;
       box-shadow: none;
-      background: ${isDark ? "#6366f1" : "#4f46e5"};
+      background: var(--ba-accent);
       color: #ffffff;
     }
 
@@ -197,7 +168,7 @@ export function getQuickScrollStyles(theme: "dark" | "light"): string {
     .qs-pan-backdrop {
       position: fixed;
       inset: 0;
-      z-index: 2147483644;
+      z-index: ${OVERLAY_Z_INDEX.backdrop};
       pointer-events: auto;
       cursor: ns-resize;
       background: transparent;
@@ -210,34 +181,23 @@ export function getQuickScrollStyles(theme: "dark" | "light"): string {
       transform: translateY(-50%);
       width: 44px;
       height: 108px;
-      border-radius: 9999px;
-      z-index: 2147483646;
+      border-radius: var(--ba-radius-pill);
+      z-index: ${OVERLAY_Z_INDEX.panel};
       pointer-events: none;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: space-between;
       padding: 8px 0;
-      backdrop-filter: blur(14px);
-      -webkit-backdrop-filter: blur(14px);
+      backdrop-filter: var(--ba-blur-md);
+      -webkit-backdrop-filter: var(--ba-blur-md);
       user-select: none;
       -webkit-user-select: none;
       transition: border-color 0.15s ease, box-shadow 0.15s ease;
-      ${
-        isDark
-          ? `
-        border: 1px solid rgba(129, 140, 248, 0.45);
-        background: rgba(15, 23, 42, 0.88);
-        color: rgba(248, 250, 252, 0.72);
-        box-shadow: 0 10px 30px rgba(0, 0, 0, 0.45), 0 0 0 1px rgba(99, 102, 241, 0.2);
-      `
-          : `
-        border: 1px solid rgba(79, 70, 229, 0.35);
-        background: rgba(255, 255, 255, 0.92);
-        color: rgba(15, 23, 42, 0.68);
-        box-shadow: 0 10px 30px rgba(15, 23, 42, 0.18), 0 0 0 1px rgba(79, 70, 229, 0.12);
-      `
-      }
+      border: 1px solid var(--ba-accent-border);
+      background: var(--ba-surface-glass);
+      color: var(--ba-text-secondary);
+      box-shadow: var(--ba-shadow-md);
     }
 
     .qs-pan-up,
@@ -247,16 +207,16 @@ export function getQuickScrollStyles(theme: "dark" | "light"): string {
       justify-content: center;
       width: 24px;
       height: 20px;
-      transition: color 0.12s ease, transform 0.12s ease;
+      transition: color var(--ba-duration-fast) ease, transform var(--ba-duration-fast) ease;
     }
 
     .qs-pan-zone[data-direction="up"] .qs-pan-up {
-      color: ${isDark ? "#818cf8" : "#4f46e5"};
+      color: var(--ba-accent-soft);
       transform: translateY(-2px) scale(1.12);
     }
 
     .qs-pan-zone[data-direction="down"] .qs-pan-down {
-      color: ${isDark ? "#818cf8" : "#4f46e5"};
+      color: var(--ba-accent-soft);
       transform: translateY(2px) scale(1.12);
     }
 
@@ -264,8 +224,8 @@ export function getQuickScrollStyles(theme: "dark" | "light"): string {
       position: relative;
       width: 6px;
       height: 52px;
-      border-radius: 9999px;
-      background: ${isDark ? "rgba(255, 255, 255, 0.12)" : "rgba(15, 23, 42, 0.1)"};
+      border-radius: var(--ba-radius-pill);
+      background: var(--ba-border-divider);
     }
 
     .qs-pan-center {
@@ -274,14 +234,14 @@ export function getQuickScrollStyles(theme: "dark" | "light"): string {
       top: 50%;
       width: 6px;
       height: 6px;
-      border-radius: 9999px;
+      border-radius: var(--ba-radius-pill);
       transform: translate(-50%, -50%);
-      background: ${isDark ? "rgba(248, 250, 252, 0.45)" : "rgba(15, 23, 42, 0.35)"};
-      transition: transform 0.12s ease, background-color 0.12s ease;
+      background: var(--ba-text-muted);
+      transition: transform var(--ba-duration-fast) ease, background-color var(--ba-duration-fast) ease;
     }
 
     .qs-pan-zone[data-direction="idle"] .qs-pan-center {
-      background: ${isDark ? "#818cf8" : "#4f46e5"};
+      background: var(--ba-accent-soft);
       transform: translate(-50%, -50%) scale(1.25);
     }
 
@@ -291,10 +251,10 @@ export function getQuickScrollStyles(theme: "dark" | "light"): string {
       top: 50%;
       width: 14px;
       height: 14px;
-      border-radius: 9999px;
+      border-radius: var(--ba-radius-pill);
       transform: translate(-50%, -50%);
-      background: ${isDark ? "#6366f1" : "#4f46e5"};
-      box-shadow: 0 2px 8px ${isDark ? "rgba(99, 102, 241, 0.55)" : "rgba(79, 70, 229, 0.45)"};
+      background: var(--ba-accent);
+      box-shadow: 0 2px 8px var(--ba-accent-glow);
       transition: transform 0.06s linear;
     }
 

@@ -4,6 +4,7 @@
 
 import { VIDEO_WHEEL_CONSTANTS } from "~core/constants"
 import { createShadowHost } from "~core/shadowHost"
+import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import type { VideoWheelControlConfig } from "~core/types"
 
 export type OsdType =
@@ -46,7 +47,7 @@ function ensureOsdElement(): HTMLElement {
 
   const { host, shadow } = createShadowHost(
     "browse-assist-vwc-osd-host",
-    2147483646
+    OVERLAY_Z_INDEX.panel
   )
   osdHost = host
 
@@ -55,26 +56,26 @@ function ensureOsdElement(): HTMLElement {
   el.setAttribute("data-browse-assist-internal", "true")
   el.style.cssText = `
     position: fixed;
-    z-index: 2147483646;
+    z-index: ${OVERLAY_Z_INDEX.panel};
     pointer-events: none;
     display: none;
     align-items: center;
     gap: 8px;
     padding: 6px 14px;
-    border-radius: 9999px;
-    background: rgba(18, 18, 22, 0.92);
-    backdrop-filter: blur(12px);
-    -webkit-backdrop-filter: blur(12px);
-    border: 1px solid rgba(255, 255, 255, 0.18);
-    box-shadow: 0 8px 32px rgba(0, 0, 0, 0.6), 0 0 0 1px rgba(0, 0, 0, 0.2);
-    color: #ffffff;
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    border-radius: var(--ba-radius-pill);
+    background: var(--ba-surface-glass);
+    backdrop-filter: var(--ba-blur-md);
+    -webkit-backdrop-filter: var(--ba-blur-md);
+    border: 1px solid var(--ba-border);
+    box-shadow: var(--ba-shadow-md);
+    color: var(--ba-text-primary);
+    font-family: var(--ba-font-sans);
     font-size: 12px;
     font-weight: 600;
     user-select: none;
     opacity: 0;
     transform: scale(0.94);
-    transition: opacity 0.12s ease-out, transform 0.12s ease-out;
+    transition: opacity var(--ba-duration-fast) ease-out, transform var(--ba-duration-fast) ease-out;
   `
   shadow.appendChild(el)
   osdElement = el

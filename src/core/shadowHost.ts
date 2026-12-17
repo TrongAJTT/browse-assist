@@ -1,12 +1,44 @@
+import {
+  OVERLAY_Z_INDEX,
+  SHADOW_BASE_CSS,
+  type OverlayTheme
+} from "./shadowTokens"
+
+export interface CreateShadowHostOptions {
+  zIndex?: number
+  mode?: ShadowRootMode
+  theme?: OverlayTheme
+  hostCssText?: string
+}
+
+/**
+ * Updates the active `--ba-*` color theme on a Shadow DOM overlay host.
+ */
+export function applyShadowTheme(
+  host: HTMLElement | null,
+  theme: OverlayTheme
+): void {
+  if (!host) return
+  host.setAttribute("data-ba-theme", theme)
+}
+
 /**
  * Creates a CSS-isolated Shadow DOM host appended to `document.documentElement`
- * so host page CSS (e.g. global `svg`, `button`, or `div` rules) cannot distort
- * extension-injected overlays, toolbars, indicators, or toasts.
+ * with standardized `--ba-*` design tokens and reset rules injected automatically.
  */
 export function createShadowHost(
   id: string,
-  zIndex = 2147483647
+  zIndexOrOptions: number | CreateShadowHostOptions = OVERLAY_Z_INDEX.hud
 ): { host: HTMLDivElement; shadow: ShadowRoot } {
+  const options: CreateShadowHostOptions =
+    typeof zIndexOrOptions === "number"
+      ? { zIndex: zIndexOrOptions }
+      : zIndexOrOptions
+
+  const zIndex = options.zIndex ?? OVERLAY_Z_INDEX.hud
+  const mode = options.mode ?? "open"
+  const theme = options.theme ?? "dark"
+
   const existing = document.getElementById(id)
   if (existing && existing.parentNode) {
     existing.parentNode.removeChild(existing)
@@ -15,7 +47,10 @@ export function createShadowHost(
   const host = document.createElement("div")
   host.id = id
   host.setAttribute("data-browse-assist-internal", "true")
-  host.style.cssText = `
+  applyShadowTheme(host, theme)
+  host.style.cssText =
+    options.hostCssText ??
+    `
     all: initial;
     position: fixed;
     top: 0;
@@ -26,14 +61,11 @@ export function createShadowHost(
     pointer-events: none;
   `
 
-  const shadow = host.attachShadow({ mode: "open" })
-  const resetStyle = document.createElement("style")
-  resetStyle.textContent = `
-    *, *::before, *::after { box-sizing: border-box; }
-    svg { display: block; margin: 0; padding: 0; flex-shrink: 0; }
-    button { font-family: inherit; line-height: 1; margin: 0; }
-  `
-  shadow.appendChild(resetStyle)
+  const shadow = host.attachShadow({ mode })
+  const baseStyle = document.createElement("style")
+  baseStyle.setAttribute("data-ba-base", "true")
+  baseStyle.textContent = SHADOW_BASE_CSS
+  shadow.appendChild(baseStyle)
   document.documentElement.appendChild(host)
 
   return { host, shadow }

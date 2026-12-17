@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react"
+import { render, screen, waitFor } from "@testing-library/react"
 import userEvent from "@testing-library/user-event"
 import { useState } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
@@ -56,6 +56,7 @@ describe("SiteRulesManager", () => {
     )
     const input = screen.getByPlaceholderText(en.siteRules.patternPlaceholder)
     expect(input).toHaveValue("news.ycombinator.com")
+    await waitFor(() => expect(input).toHaveFocus())
 
     // Invalid pattern triggers validation error
     await user.clear(input)
@@ -81,6 +82,7 @@ describe("SiteRulesManager", () => {
     const editInput = screen.getByPlaceholderText(
       en.siteRules.patternPlaceholder
     )
+    await waitFor(() => expect(editInput).toHaveFocus())
     await user.clear(editInput)
     await user.type(editInput, "*.example.org")
     await user.click(screen.getByRole("button", { name: en.siteRules.save }))

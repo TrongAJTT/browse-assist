@@ -1,5 +1,6 @@
 import { escapeHtml } from "~core/escapeHtml"
 import { t } from "~core/i18n"
+import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import type { ElementMoveType, ElementToysMode } from "~core/types"
 
 import { SVG_ICONS, MODE_COLORS, TOOLBAR_ID } from "./constants"
@@ -36,10 +37,10 @@ function getModeButtonStyle(mode: ElementToysMode, isSelected: boolean): string 
     align-items: center;
     gap: 4.5px;
     padding: 4px 8px;
-    border-radius: 9999px;
+    border-radius: var(--ba-radius-pill);
     border: 1px solid transparent;
     background: transparent;
-    color: #a1a1aa;
+    color: var(--ba-text-muted);
     cursor: pointer;
     font-size: 11.5px;
     font-weight: 500;
@@ -82,10 +83,10 @@ function getActionButtonStyle(disabled: boolean): string {
       align-items: center;
       gap: 4px;
       padding: 4px 8px;
-      border-radius: 9999px;
+      border-radius: var(--ba-radius-pill);
       border: none;
       background: transparent;
-      color: #52525b;
+      color: var(--ba-text-faint);
       cursor: not-allowed;
       font-size: 11.5px;
       font-weight: 500;
@@ -97,10 +98,10 @@ function getActionButtonStyle(disabled: boolean): string {
     align-items: center;
     gap: 4px;
     padding: 4px 8px;
-    border-radius: 9999px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    background: rgba(255, 255, 255, 0.08);
-    color: #e4e4e7;
+    border-radius: var(--ba-radius-pill);
+    border: 1px solid var(--ba-border-subtle);
+    background: var(--ba-surface-subtle);
+    color: var(--ba-text-secondary);
     cursor: pointer;
     font-size: 11.5px;
     font-weight: 500;
@@ -122,21 +123,21 @@ export class ToolbarView {
         left: 50%;
         transform: translateX(-50%);
         pointer-events: auto;
-        z-index: 2147483647;
-        background: rgba(18, 18, 22, 0.94);
-        backdrop-filter: blur(14px);
-        -webkit-backdrop-filter: blur(14px);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        box-shadow: 0 12px 36px rgba(0, 0, 0, 0.55), 0 0 0 1px rgba(0, 0, 0, 0.4);
-        border-radius: 9999px;
+        z-index: ${OVERLAY_Z_INDEX.hud};
+        background: var(--ba-surface-glass);
+        backdrop-filter: var(--ba-blur-md);
+        -webkit-backdrop-filter: var(--ba-blur-md);
+        border: 1px solid var(--ba-border);
+        box-shadow: var(--ba-shadow-lg);
+        border-radius: var(--ba-radius-pill);
         padding: 4px 8px;
         display: flex;
         align-items: center;
         gap: 4px;
         user-select: none;
-        font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        font-family: var(--ba-font-sans);
         font-size: 12px;
-        color: #f4f4f5;
+        color: var(--ba-text-primary);
       `
     }
     return this.element
@@ -156,11 +157,11 @@ export class ToolbarView {
     const modeLabel = moveType === "relative" ? flowLabel : freeLabel
 
     el.innerHTML = `
-      <div style="display:flex;align-items:center;gap:5px;padding:0 6px 0 4px;color:#fbbf24;font-weight:700;font-size:11.5px;letter-spacing:0.02em;">
+      <div style="display:flex;align-items:center;gap:5px;padding:0 6px 0 4px;color:var(--ba-warning);font-weight:700;font-size:11.5px;letter-spacing:0.02em;">
         ${SVG_ICONS.logo}
         <span>${escapeHtml(t("features.elementToys.toolbar.title"))}</span>
       </div>
-      <div style="width:1px;height:16px;background:rgba(255,255,255,0.15);margin:0 2px;"></div>
+      <div style="width:1px;height:16px;background:var(--ba-border-divider);margin:0 2px;"></div>
       
       <!-- Mode Buttons -->
       <div style="display:flex;align-items:center;gap:3px;" id="__et_modes__">
@@ -197,23 +198,23 @@ export class ToolbarView {
         </button>
       </div>
 
-      <div style="width:1px;height:16px;background:rgba(255,255,255,0.15);margin:0 2px;"></div>
+      <div style="width:1px;height:16px;background:var(--ba-border-divider);margin:0 2px;"></div>
 
       <!-- Undo Button -->
       <button type="button" id="__et_undo__" title="${escapeHtml(t("features.elementToys.toolbar.undoTip"))}" ${undoCount === 0 ? "disabled" : ""} style="${getActionButtonStyle(undoCount === 0)}">
         ${SVG_ICONS.undo}
         <span>${escapeHtml(t("features.elementToys.toolbar.undo"))}</span>
-        ${undoCount > 0 ? `<span style="background:rgba(255,255,255,0.2);padding:1px 5px;border-radius:10px;font-size:10px;">${undoCount}</span>` : ""}
+        ${undoCount > 0 ? `<span style="background:var(--ba-border-divider);padding:1px 5px;border-radius:10px;font-size:10px;">${undoCount}</span>` : ""}
       </button>
 
       <!-- Settings Button -->
-      <button type="button" id="__et_settings__" title="${escapeHtml(t("features.elementToys.toolbar.settingsTip"))}" style="display:flex;align-items:center;gap:3.5px;padding:4px 8px;border-radius:9999px;border:1px solid rgba(255,255,255,0.1);background:rgba(255,255,255,0.06);color:#e4e4e7;cursor:pointer;font-size:11.5px;font-weight:500;transition:all 0.15s ease;">
+      <button type="button" id="__et_settings__" title="${escapeHtml(t("features.elementToys.toolbar.settingsTip"))}" style="display:flex;align-items:center;gap:3.5px;padding:4px 8px;border-radius:var(--ba-radius-pill);border:1px solid var(--ba-border-subtle);background:var(--ba-surface-subtle);color:var(--ba-text-secondary);cursor:pointer;font-size:11.5px;font-weight:500;transition:all 0.15s ease;">
         ${SVG_ICONS.settings}
         <span>${escapeHtml(t("features.elementToys.toolbar.settings"))}</span>
       </button>
 
       <!-- Exit Button -->
-      <button type="button" id="__et_exit__" title="${escapeHtml(t("features.elementToys.toolbar.exitTip"))}" style="display:flex;align-items:center;gap:3px;padding:4px 8px;border-radius:9999px;border:none;background:rgba(255,255,255,0.08);color:#a1a1aa;cursor:pointer;font-size:11px;font-weight:600;transition:all 0.15s ease;">
+      <button type="button" id="__et_exit__" title="${escapeHtml(t("features.elementToys.toolbar.exitTip"))}" style="display:flex;align-items:center;gap:3px;padding:4px 8px;border-radius:var(--ba-radius-pill);border:none;background:var(--ba-surface-subtle);color:var(--ba-text-muted);cursor:pointer;font-size:11px;font-weight:600;transition:all 0.15s ease;">
         ${SVG_ICONS.exit}
         <span>${escapeHtml(t("features.elementToys.toolbar.exit"))}</span>
       </button>

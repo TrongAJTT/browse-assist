@@ -3,6 +3,8 @@
  * Isolated from host page CSS, auto-themed, and viewport-clamped.
  */
 
+import { createShadowHost } from "~core/shadowHost"
+import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import { detectPageTheme } from "~core/themeDetect"
 
 export interface FabMenuItem {
@@ -54,113 +56,92 @@ export function closeFabContextMenu(): void {
   onClose?.()
 }
 
-function getMenuStyles(isDark: boolean): string {
-  return `
-    :host {
-      all: initial;
-      position: fixed;
-      inset: 0;
-      z-index: 2147483647;
-      pointer-events: none;
-    }
+const MENU_STYLES = `
+  .fab-menu {
+    position: fixed;
+    min-width: 196px;
+    max-width: 260px;
+    padding: 5px;
+    border-radius: var(--ba-radius-lg);
+    pointer-events: auto;
+    font-family: var(--ba-font-sans);
+    font-size: 12px;
+    line-height: 1.35;
+    user-select: none;
+    -webkit-user-select: none;
+    backdrop-filter: var(--ba-blur-lg);
+    -webkit-backdrop-filter: var(--ba-blur-lg);
+    background: var(--ba-surface-glass);
+    border: 1px solid var(--ba-border);
+    color: var(--ba-text-primary);
+    box-shadow: var(--ba-shadow-md);
+    opacity: 0;
+    transform: scale(0.95);
+    transition: opacity var(--ba-duration-fast) ease-out, transform var(--ba-duration-fast) ease-out;
+  }
 
-    .fab-menu {
-      position: fixed;
-      min-width: 196px;
-      max-width: 260px;
-      padding: 5px;
-      border-radius: 12px;
-      pointer-events: auto;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
-      font-size: 12px;
-      line-height: 1.35;
-      user-select: none;
-      -webkit-user-select: none;
-      backdrop-filter: blur(18px) saturate(160%);
-      -webkit-backdrop-filter: blur(18px) saturate(160%);
-      ${
-        isDark
-          ? `
-        background: rgba(15, 23, 42, 0.94);
-        border: 1px solid rgba(255, 255, 255, 0.14);
-        color: #f1f5f9;
-        box-shadow: 0 12px 32px rgba(0, 0, 0, 0.5), 0 0 0 1px rgba(0, 0, 0, 0.25);
-      `
-          : `
-        background: rgba(255, 255, 255, 0.96);
-        border: 1px solid rgba(15, 23, 42, 0.12);
-        color: #0f172a;
-        box-shadow: 0 12px 32px rgba(15, 23, 42, 0.16), 0 0 0 1px rgba(15, 23, 42, 0.04);
-      `
-      }
-      opacity: 0;
-      transform: scale(0.95);
-      transition: opacity 0.12s ease-out, transform 0.12s ease-out;
-    }
+  .fab-menu.open {
+    opacity: 1;
+    transform: scale(1);
+  }
 
-    .fab-menu.open {
-      opacity: 1;
-      transform: scale(1);
-    }
+  .fab-menu-divider {
+    height: 1px;
+    margin: 4px 6px;
+    background: var(--ba-border-divider);
+  }
 
-    .fab-menu-divider {
-      height: 1px;
-      margin: 4px 6px;
-      background: ${isDark ? "rgba(255, 255, 255, 0.1)" : "rgba(15, 23, 42, 0.08)"};
-    }
+  .fab-menu-item {
+    width: 100%;
+    display: flex;
+    align-items: center;
+    gap: 9px;
+    padding: 7px 10px;
+    border: none;
+    border-radius: var(--ba-radius-md);
+    background: transparent;
+    color: inherit;
+    font: inherit;
+    font-weight: 500;
+    text-align: left;
+    cursor: pointer;
+    transition: background var(--ba-duration-fast) ease, color var(--ba-duration-fast) ease;
+  }
 
-    .fab-menu-item {
-      width: 100%;
-      display: flex;
-      align-items: center;
-      gap: 9px;
-      padding: 7px 10px;
-      border: none;
-      border-radius: 8px;
-      background: transparent;
-      color: inherit;
-      font: inherit;
-      font-weight: 500;
-      text-align: left;
-      cursor: pointer;
-      transition: background 0.12s ease, color 0.12s ease;
-    }
+  .fab-menu-item:hover,
+  .fab-menu-item:focus-visible {
+    outline: none;
+    background: var(--ba-accent-subtle);
+    color: var(--ba-accent-text);
+  }
 
-    .fab-menu-item:hover,
-    .fab-menu-item:focus-visible {
-      outline: none;
-      background: ${isDark ? "rgba(99, 102, 241, 0.22)" : "rgba(79, 70, 229, 0.1)"};
-      color: ${isDark ? "#c7d2fe" : "#4338ca"};
-    }
+  .fab-menu-item.danger {
+    color: var(--ba-danger-text);
+  }
 
-    .fab-menu-item.danger {
-      color: ${isDark ? "#fca5a5" : "#dc2626"};
-    }
+  .fab-menu-item.danger:hover,
+  .fab-menu-item.danger:focus-visible {
+    background: var(--ba-danger-subtle);
+    color: var(--ba-danger-text);
+  }
 
-    .fab-menu-item.danger:hover,
-    .fab-menu-item.danger:focus-visible {
-      background: ${isDark ? "rgba(239, 68, 68, 0.18)" : "rgba(239, 68, 68, 0.1)"};
-      color: ${isDark ? "#fecaca" : "#b91c1c"};
-    }
+  .fab-menu-icon {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 15px;
+    height: 15px;
+    flex-shrink: 0;
+    opacity: 0.85;
+  }
 
-    .fab-menu-icon {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 15px;
-      height: 15px;
-      flex-shrink: 0;
-      opacity: 0.85;
-    }
-
-    .fab-menu-label {
-      flex: 1;
-      white-space: nowrap;
-      overflow: hidden;
-      text-overflow: ellipsis;
-    }
-  `
-}
+  .fab-menu-label {
+    flex: 1;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+`
 
 export function openFabContextMenu(options: FabContextMenuOptions): void {
   if (typeof document === "undefined" || !document.documentElement) return
@@ -169,15 +150,20 @@ export function openFabContextMenu(options: FabContextMenuOptions): void {
   closeFabContextMenu()
 
   const theme = options.theme ?? detectPageTheme("system")
-  const isDark = theme === "dark"
+  const { host, shadow } = createShadowHost(MENU_HOST_ID, {
+    theme,
+    zIndex: OVERLAY_Z_INDEX.hud,
+    hostCssText: `
+      all: initial;
+      position: fixed;
+      inset: 0;
+      z-index: ${OVERLAY_Z_INDEX.hud};
+      pointer-events: none;
+    `
+  })
 
-  const host = document.createElement("div")
-  host.id = MENU_HOST_ID
-  host.setAttribute("data-browse-assist-internal", "true")
-
-  const shadow = host.attachShadow({ mode: "open" })
   const style = document.createElement("style")
-  style.textContent = getMenuStyles(isDark)
+  style.textContent = MENU_STYLES
   shadow.appendChild(style)
 
   const menu = document.createElement("div")

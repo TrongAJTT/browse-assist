@@ -199,7 +199,7 @@ describe("image-hover-preview content logic", () => {
     previewImg.onload?.(new Event("load"))
 
     const card = capturedShadowRoot!.querySelector(".ihp-card") as HTMLElement
-    const style = capturedShadowRoot!.querySelector("style")!
+    const style = capturedShadowRoot!.querySelector('style:not([data-ba-base="true"])')!
     expect(card.classList.contains("ihp-visible")).toBe(true)
     expect(card.dataset.animation).toBe("slide")
     expect(style.textContent).toContain("@keyframes ihp-zoom-in")

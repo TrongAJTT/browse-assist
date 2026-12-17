@@ -13,6 +13,8 @@ import {
 } from "~core/fab"
 import { t } from "~core/i18n"
 import { openExtensionPopup } from "~core/popupHelper"
+import { applyShadowTheme, createShadowHost } from "~core/shadowHost"
+import { OVERLAY_Z_INDEX } from "~core/shadowTokens"
 import { updateFeatureSetting, updateStoredSettings } from "~core/storage"
 import { detectPageTheme } from "~core/themeDetect"
 import { showContentToast } from "~core/toast"
@@ -69,8 +71,9 @@ function updateThemeStyles(): void {
   const newTheme = detectPageTheme(extensionTheme)
   if (newTheme !== detectedTheme || !styleElement) {
     detectedTheme = newTheme
+    applyShadowTheme(hostElement, detectedTheme)
     if (styleElement) {
-      styleElement.textContent = getQuickScrollStyles(detectedTheme)
+      styleElement.textContent = getQuickScrollStyles()
     }
   }
 }
@@ -93,15 +96,17 @@ function clearHideTimer(): void {
 function createShadowDOM(): void {
   if (hostElement && document.documentElement.contains(hostElement)) return
 
-  hostElement = document.createElement("div")
-  hostElement.id = "browse-assist-quick-scroll-host"
-  hostElement.style.all = "initial"
-
-  shadowRoot = hostElement.attachShadow({ mode: "closed" })
-
   detectedTheme = detectPageTheme(extensionTheme)
+  const { host, shadow } = createShadowHost("browse-assist-quick-scroll-host", {
+    mode: "closed",
+    theme: detectedTheme,
+    zIndex: OVERLAY_Z_INDEX.fab
+  })
+  hostElement = host
+  shadowRoot = shadow
+
   styleElement = document.createElement("style")
-  styleElement.textContent = getQuickScrollStyles(detectedTheme)
+  styleElement.textContent = getQuickScrollStyles()
 
   containerElement = document.createElement("div")
   containerElement.className = "qs-container"
@@ -246,8 +251,6 @@ function createShadowDOM(): void {
       updateButtonsVisibility()
     }
   })
-
-  document.documentElement.appendChild(hostElement)
 
   // Observe potential page theme changes (e.g. user clicks dark/light mode button on site)
   if (!themeObserver && document.documentElement) {
