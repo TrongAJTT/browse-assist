@@ -89,10 +89,11 @@ Use `~` as the source root alias:
 - `~features/allow-right-click/logic`
 - `~style.css`
 
-### Shared UI Components (`src/components/`)
-- All reusable UI components in the popup must reside in `src/components/`.
-- Always use semantic CSS tokens defined in `tailwind.config.js` (`bg-app`, `bg-app-surface`, `text-content-*`, `border-subtle`, `accent-*`).
-- Do not hardcode arbitrary hex colors to ensure seamless Dark Mode and Light Mode support.
+### Shared UI Components & Design System (`docs/design-system.md`)
+- All reusable UI components in the popup & options must reside in `src/components/`.
+- Always use semantic CSS tokens defined in `tailwind.config.js` (`bg-app`, `bg-app-surface`, `bg-app-backdrop`, `text-content-*`, `border-subtle`, `accent-*`, `status-*`).
+- Do not hardcode arbitrary hex colors or raw semantic status Tailwind colors (`rose-*`, `emerald-*`, `amber-*`, `sky-*` for alerts/statuses/backdrops) so Dark Mode and Light Mode remain consistent.
+- All in-page Shadow DOM overlays **must** initialize through `createShadowHost` (`src/core/shadowHost.ts`) and style elements using `--ba-*` CSS tokens from `src/core/shadowTokens.ts` (never duplicate `attachShadow` + local color palettes or hardcoded `z-index` literals).
 
 ---
 

@@ -56,6 +56,8 @@ graph TD
    - Subscribes to storage changes to immediately call `activate()` or clean up all event listeners with `deactivate()` without requiring a page reload.
 4. **Central Wheel Dispatcher (`src/core/wheelDispatcher.ts`)**:
    - Coordinates all wheel-handling features using priority ordering across `"capture"` and `"bubble"` phases (`image-hover-preview: 150`, `video-wheel-control: 100`, `mouse-zoom: 50` in capture; `smooth-scroll: 10` in capture for `aggressive` or bubble for `smart`) to prevent conflicting scroll/zoom triggers.
+5. **Unified Design System (`docs/design-system.md`)**:
+   - Popup and Options consume semantic CSS tokens (`src/style.css` + `tailwind.config.js`), while in-page Shadow DOM overlays are created via `src/core/shadowHost.ts` and consume unified `--ba-*` CSS tokens from `src/core/shadowTokens.ts` (supporting both Adaptive page theming via `detectPageTheme` and Dark-Locked HUD surfaces).
 
 ---
 
