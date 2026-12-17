@@ -81,7 +81,6 @@ export const config: PlasmoCSConfig = {
   all_frames: false
 }
 
-let isElementToysEnabled = true
 let latestSettings: FeatureSettings | null = null
 let latestSiteRules: SiteRule[] = DEFAULT_SITE_RULES
 let lastEvaluatedUrl = window.location.href
@@ -130,10 +129,6 @@ function applySettings(nextSettings: FeatureSettings): void {
   latestSettings = nextSettings
 
   setLocale(nextSettings?.language ?? "auto")
-  isElementToysEnabled = isFeatureAllowed(
-    "elementToys",
-    Boolean(nextSettings?.elementToys)
-  )
   // Allow Right Click is managed per-tab on-demand, not auto-activated globally.
 
   // Context Menu Actions
@@ -326,26 +321,6 @@ async function init(): Promise<void> {
         return true
       }
     })
-
-    // In-page keyboard shortcut capture for Element Toys (Alt+Shift+Z)
-    // Intercepts and stops event before browser/page can hijack it
-    window.addEventListener(
-      "keydown",
-      (e) => {
-        if (
-          isElementToysEnabled &&
-          e.altKey &&
-          e.shiftKey &&
-          (e.key?.toLowerCase() === "z" || e.code === "KeyZ")
-        ) {
-          e.preventDefault()
-          e.stopPropagation()
-          e.stopImmediatePropagation()
-          startElementToys()
-        }
-      },
-      { capture: true }
-    )
   } catch (error) {
     console.error("Browse Assist: Failed to initialize content features", error)
   }
