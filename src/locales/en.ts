@@ -282,18 +282,22 @@ export const en = {
     title: "About",
     projectAndLegal: "Project & Legal",
     homePage: "Home page",
+    changelog: "Changelog",
     terms: "Terms",
     policy: "Policy",
     openSourceLibraries: "Open Source Libraries",
     declaredPermissions: "Declared Permissions",
     permissionNames: {
       storage: "Storage",
+      activeTab: "Active Tab",
       contextMenus: "Context Menus",
       clipboardWrite: "Clipboard",
       search: "Search"
     },
     permissions: {
       storage: "Persist custom settings and features preferences locally.",
+      activeTab:
+        "Read the active tab's hostname only when opening Popup or Site Rules to apply per-site exclusions.",
       contextMenus: "Provide quick actions on right-click like clean link copy.",
       clipboardWrite: "Copy picked color codes and markdown formatted links.",
       search: "Search selected text with default search engine on Super Drag."

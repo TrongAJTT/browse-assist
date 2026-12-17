@@ -280,18 +280,22 @@ export const fr: TranslationDict = {
     title: "À propos",
     projectAndLegal: "Projet & Mentions légales",
     homePage: "Page d'accueil",
+    changelog: "Journal des modifications",
     terms: "Conditions",
     policy: "Confidentialité",
     openSourceLibraries: "Bibliothèques Open Source",
     declaredPermissions: "Permissions déclarées",
     permissionNames: {
       storage: "Stockage",
+      activeTab: "Onglet actif",
       contextMenus: "Menus contextuels",
       clipboardWrite: "Presse-papiers",
       search: "Recherche"
     },
     permissions: {
       storage: "Sauvegarder localement vos réglages et préférences.",
+      activeTab:
+        "Lit le nom d'hôte de l'onglet actif uniquement à l'ouverture du Popup ou des Règles de site pour appliquer les exclusions.",
       contextMenus:
         "Fournir des actions rapides au clic droit comme la copie de liens propres.",
       clipboardWrite:

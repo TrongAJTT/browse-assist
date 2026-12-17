@@ -279,18 +279,22 @@ export const ja: TranslationDict = {
     title: "情報",
     projectAndLegal: "プロジェクトと法的情報",
     homePage: "ホームページ",
+    changelog: "変更履歴",
     terms: "利用規約",
     policy: "プライバシーポリシー",
     openSourceLibraries: "オープンソースライブラリ",
     declaredPermissions: "宣言された権限",
     permissionNames: {
       storage: "ストレージ",
+      activeTab: "アクティブなタブ",
       contextMenus: "コンテキストメニュー",
       clipboardWrite: "クリップボード",
       search: "検索"
     },
     permissions: {
       storage: "カスタム設定と機能の設定をローカルに保存します。",
+      activeTab:
+        "ポップアップまたはサイトルールを開いたときのみアクティブタブのホスト名を読み取り、サイトごとの除外を適用します。",
       contextMenus:
         "クリーンリンクのコピーなどの右クリックメニュー操作を提供します。",
       clipboardWrite:

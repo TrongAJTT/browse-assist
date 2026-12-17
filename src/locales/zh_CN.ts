@@ -271,18 +271,22 @@ export const zh_CN: TranslationDict = {
     title: "关于",
     projectAndLegal: "项目与法律信息",
     homePage: "主页",
+    changelog: "更新日志",
     terms: "条款",
     policy: "隐私政策",
     openSourceLibraries: "开源库",
     declaredPermissions: "已声明权限",
     permissionNames: {
       storage: "存储",
+      activeTab: "当前标签页",
       contextMenus: "右键菜单",
       clipboardWrite: "剪贴板",
       search: "搜索"
     },
     permissions: {
       storage: "在本地持久化保存自定义设置与功能偏好。",
+      activeTab:
+        "仅在打开弹窗或站点规则时读取当前标签页域名，以应用按站点排除规则。",
       contextMenus: "在右键菜单中提供快捷操作（如复制纯净链接）。",
       clipboardWrite: "将拾取的颜色代码和 Markdown 链接复制到剪贴板。",
       search: "在 超级拖拽 时使用默认搜索引擎搜索选中文本。"

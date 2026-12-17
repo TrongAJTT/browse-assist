@@ -279,18 +279,22 @@ export const vi: TranslationDict = {
     title: "Giới thiệu",
     projectAndLegal: "Dự án & Pháp lý",
     homePage: "Trang chủ",
+    changelog: "Nhật ký thay đổi",
     terms: "Điều khoản",
     policy: "Chính sách",
     openSourceLibraries: "Thư viện mã nguồn mở",
     declaredPermissions: "Quyền đã khai báo",
     permissionNames: {
       storage: "Lưu trữ",
+      activeTab: "Tab hiện tại",
       contextMenus: "Menu ngữ cảnh",
       clipboardWrite: "Bảng nhớ tạm",
       search: "Tìm kiếm"
     },
     permissions: {
       storage: "Lưu trữ cài đặt và tùy chọn cá nhân cục bộ trên thiết bị.",
+      activeTab:
+        "Chỉ đọc tên miền của tab hiện tại khi mở Popup hoặc Quy tắc trang web để áp dụng loại trừ theo trang.",
       contextMenus:
         "Cung cấp các tác vụ chuột phải nhanh như sao chép liên kết sạch.",
       clipboardWrite:

@@ -279,18 +279,22 @@ export const es: TranslationDict = {
     title: "Acerca de",
     projectAndLegal: "Proyecto y Legal",
     homePage: "Página de inicio",
+    changelog: "Registro de cambios",
     terms: "Términos",
     policy: "Privacidad",
     openSourceLibraries: "Bibliotecas de código abierto",
     declaredPermissions: "Permisos declarados",
     permissionNames: {
       storage: "Almacenamiento",
+      activeTab: "Pestaña activa",
       contextMenus: "Menús contextuales",
       clipboardWrite: "Portapapeles",
       search: "Búsqueda"
     },
     permissions: {
       storage: "Guardar localmente los ajustes y preferencias de funciones.",
+      activeTab:
+        "Lee el dominio de la pestaña activa solo al abrir el Popup o Reglas de sitio para aplicar exclusiones.",
       contextMenus:
         "Ofrecer acciones rápidas en el clic derecho como copiar enlaces limpios.",
       clipboardWrite:

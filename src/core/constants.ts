@@ -53,6 +53,7 @@ export const APP_INFO = {
   authorUrl: "https://github.com/TrongAJTT",
   homePageUrl:
     packageJson.homepage || "https://github.com/TrongAJTT/browse-assist",
+  changelogUrl: "https://www.trongajtt.com/apps/browse-assist/changelog",
   termsUrl:
     (packageJson as { termsUrl?: string }).termsUrl ||
     "https://github.com/TrongAJTT/browse-assist/blob/main/TERMS.md",
@@ -94,6 +95,12 @@ export const APP_INFO = {
           ""
         ) || "1.15.0",
       url: "https://github.com/PlasmoHQ/storage"
+    },
+    {
+      name: "Rosetta",
+      version:
+        packageJson.dependencies?.rosetta?.replace(/[\^~]/g, "") || "1.1.0",
+      url: "https://github.com/lukeed/rosetta"
     }
   ],
   permissions: [
@@ -101,6 +108,12 @@ export const APP_INFO = {
       key: "storage",
       name: "Storage",
       description: "Persist custom settings and features preferences locally."
+    },
+    {
+      key: "activeTab",
+      name: "Active Tab",
+      description:
+        "Read the active tab's hostname only when opening Popup or Site Rules to apply per-site exclusions."
     },
     {
       key: "contextMenus",

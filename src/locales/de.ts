@@ -280,18 +280,22 @@ export const de: TranslationDict = {
     title: "Über",
     projectAndLegal: "Projekt & Rechtliches",
     homePage: "Startseite",
+    changelog: "Änderungsprotokoll",
     terms: "Nutzungsbedingungen",
     policy: "Datenschutz",
     openSourceLibraries: "Open-Source-Bibliotheken",
     declaredPermissions: "Deklarierte Berechtigungen",
     permissionNames: {
       storage: "Speicher",
+      activeTab: "Aktiver Tab",
       contextMenus: "Kontextmenüs",
       clipboardWrite: "Zwischenablage",
       search: "Suche"
     },
     permissions: {
       storage: "Einstellungen und Präferenzen lokal speichern.",
+      activeTab:
+        "Liest den Hostnamen des aktiven Tabs nur beim Öffnen von Popup oder Website-Regeln für seitenspezifische Ausnahmen.",
       contextMenus:
         "Schnellaktionen per Rechtsklick bereitstellen, z. B. saubere Links kopieren.",
       clipboardWrite:

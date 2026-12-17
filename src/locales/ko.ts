@@ -275,18 +275,22 @@ export const ko: TranslationDict = {
     title: "정보",
     projectAndLegal: "프로젝트 및 법적 고지",
     homePage: "홈페이지",
+    changelog: "변경 기록",
     terms: "이용약관",
     policy: "개인정보처리방침",
     openSourceLibraries: "오픈 소스 라이브러리",
     declaredPermissions: "선언된 권한",
     permissionNames: {
       storage: "저장소",
+      activeTab: "활성 탭",
       contextMenus: "우클릭 메뉴",
       clipboardWrite: "클립보드",
       search: "검색"
     },
     permissions: {
       storage: "사용자 설정과 기능 환경설정을 로컬에 저장합니다.",
+      activeTab:
+        "팝업이나 사이트 규칙을 열 때만 활성 탭의 호스트 이름을 읽어 사이트별 제외를 적용합니다.",
       contextMenus: "깔끔한 링크 복사 등 빠른 우클릭 메뉴 작업을 제공합니다.",
       clipboardWrite: "추출한 색상 코드와 마크다운 링크를 클립보드에 복사합니다.",
       search: "슈퍼 드래그 시 선택한 텍스트를 기본 검색 엔진으로 검색합니다."

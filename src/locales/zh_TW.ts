@@ -271,18 +271,22 @@ export const zh_TW: TranslationDict = {
     title: "關於",
     projectAndLegal: "專案與法律資訊",
     homePage: "首頁",
+    changelog: "更新日誌",
     terms: "條款",
     policy: "隱私權政策",
     openSourceLibraries: "開源函式庫",
     declaredPermissions: "已宣告權限",
     permissionNames: {
       storage: "儲存空間",
+      activeTab: "目前分頁",
       contextMenus: "右鍵選單",
       clipboardWrite: "剪貼簿",
       search: "搜尋"
     },
     permissions: {
       storage: "在本機永久儲存自訂設定與功能偏好。",
+      activeTab:
+        "僅在開啟彈出視窗或網站規則時讀取目前分頁網域，以套用依網站排除規則。",
       contextMenus: "在右鍵選單中提供快速操作（例如複製純淨連結）。",
       clipboardWrite: "將擷取的色彩代碼與 Markdown 連結複製到剪貼簿。",
       search: "在 超級拖曳 時使用預設搜尋引擎搜尋選取文字。"
