@@ -1,10 +1,10 @@
-import { ExternalLink } from "lucide-react"
+import { ExternalLink } from "~components/icons"
 import type React from "react"
 
 import { SubSettingsLayout } from "~components/SubSettingsLayout"
 import { AppIcon } from "~core/assets"
 import { APP_INFO } from "~core/constants"
-import type { TranslationKey } from "~core/i18n"
+import type { TranslationKey } from "~core/i18nUi"
 import { useI18n } from "~core/useI18n"
 
 interface AboutViewProps {

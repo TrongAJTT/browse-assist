@@ -1,4 +1,4 @@
-import { AlertTriangle, Check, Trash2, X } from "lucide-react"
+import { AlertTriangle, Check, Trash2, X } from "~components/icons"
 import { useEffect, useState } from "react"
 
 import { useI18n } from "~core/useI18n"

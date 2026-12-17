@@ -1,8 +1,8 @@
-import { Check, Copy, HelpCircle, X } from "lucide-react"
+import { Check, Copy, HelpCircle, X } from "~components/icons"
 import type React from "react"
 import { useState } from "react"
 
-import { t } from "~core/i18n"
+import { t } from "~core/i18nUi"
 import { useI18n } from "~core/useI18n"
 
 export interface DialogOptions {

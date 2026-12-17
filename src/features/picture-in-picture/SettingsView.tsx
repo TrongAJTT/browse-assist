@@ -1,4 +1,4 @@
-import { Bell, Droplets, Eye, MousePointerClick, PauseCircle } from "lucide-react"
+import { Bell, Droplets, Eye, MousePointerClick, PauseCircle } from "~components/icons"
 import type React from "react"
 import { useEffect, useState } from "react"
 

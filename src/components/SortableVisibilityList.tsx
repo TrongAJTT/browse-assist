@@ -1,4 +1,4 @@
-import { Eye, EyeOff, Move, RotateCcw } from "lucide-react"
+import { Eye, EyeOff, Move, RotateCcw } from "~components/icons"
 import React, { useState } from "react"
 
 import { useI18n } from "~core/useI18n"

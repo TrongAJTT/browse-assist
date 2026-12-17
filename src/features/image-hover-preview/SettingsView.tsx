@@ -1,4 +1,4 @@
-import { Clock, Command, Link2, Maximize2, Pin, Ruler, Sparkles } from "lucide-react"
+import { Clock, Command, Link2, Maximize2, Pin, Ruler, Sparkles } from "~components/icons"
 import type React from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"

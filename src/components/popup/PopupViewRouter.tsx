@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react"
+import { ExternalLink } from "~components/icons"
 import type React from "react"
 
 import { AboutView } from "~components/AboutView"

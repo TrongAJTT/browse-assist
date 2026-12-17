@@ -1,4 +1,4 @@
-import { Volume2 } from "lucide-react"
+import { Volume2 } from "~components/icons"
 import type React from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"

@@ -12,7 +12,7 @@ import {
   Type,
   Wrench,
   Zap
-} from "lucide-react"
+} from "~components/icons"
 import type React from "react"
 import { useEffect, useState } from "react"
 

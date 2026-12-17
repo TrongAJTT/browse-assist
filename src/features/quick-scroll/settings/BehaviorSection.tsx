@@ -1,4 +1,4 @@
-import { Ban, Eye, History, MoveVertical } from "lucide-react"
+import { Ban, Eye, History, MoveVertical } from "~components/icons"
 import type React from "react"
 
 import { SettingToggleRow } from "~components/SettingToggleRow"

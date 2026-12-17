@@ -5,7 +5,7 @@ import {
   ArrowRight,
   ArrowUp,
   RotateCcw
-} from "lucide-react"
+} from "~components/icons"
 import type React from "react"
 
 import type { DirectionalActions, SuperDragAction } from "~core/types"

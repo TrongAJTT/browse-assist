@@ -1,4 +1,4 @@
-import { ChevronRight } from "lucide-react"
+import { ChevronRight } from "~components/icons"
 
 import { ShortcutBadge } from "~components/ShortcutBadge"
 import { Switch } from "~components/Switch"

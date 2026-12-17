@@ -1,11 +1,9 @@
-import type { TranslationDict } from "./en"
+import type { UiTranslationDict } from "./en"
 
-export const zh_TW: TranslationDict = {
+export const zh_TWUi: UiTranslationDict = {
   common: {
-    appName: "Browse Assist",
     appSlogan: "全面升級你的網頁瀏覽體驗",
-    appDescription:
-      "輕量、模組化的瀏覽器效率工具集，全面提升網頁瀏覽體驗。",
+    appDescription: "輕量、模組化的瀏覽器效率工具集，全面提升網頁瀏覽體驗。",
     enabled: "已啟用",
     disabled: "已停用",
     reset: "重設",
@@ -227,8 +225,7 @@ export const zh_TW: TranslationDict = {
       desc: "永久清除 Browse Assist 在瀏覽器中儲存的所有資料與設定，包括自訂設定、快捷鍵偏好、快捷中心 排序及取色紀錄。",
       clearAll: "清除所有資料...",
       cleared: "所有擴充功能資料已清除並恢復為預設值。",
-      footer:
-        "Browse Assist • Manifest V3 • 基於 Plasmo、React 與 Tailwind CSS 建置"
+      footer: "Browse Assist • Manifest V3 • 基於 Plasmo、React 與 Tailwind CSS 建置"
     },
     modal: {
       title: "清除所有擴充功能資料？",
@@ -241,30 +238,6 @@ export const zh_TW: TranslationDict = {
       warning: "⚠️ 此操作無法復原。所有設定將立即恢復為預設狀態。",
       clearing: "正在清除資料...",
       confirm: "確認刪除全部資料"
-    }
-  },
-  content: {
-    copied: {
-      linkText: "已複製連結文字",
-      cleanLink: "已複製純淨連結",
-      markdown: "已複製 Markdown",
-      cleanPageUrl: "已複製純淨頁面 URL",
-      pageMarkdown: "已複製頁面 Markdown",
-      quote: "已複製引言",
-      text: "已複製文字",
-      imageLink: "已複製圖片連結",
-      linkUrl: "已複製連結 URL"
-    },
-    fabMenu: {
-      movePosition: "移動位置",
-      openSettings: "開啟設定",
-      hideOnTab: "在目前分頁隱藏",
-      disableFeature: "停用{{feature}}",
-      disablePipHoverButton: "停用 PiP 懸浮按鈕",
-      dragHint: "移至邊緣並點擊放置 • 按 Esc 取消",
-      quickDragHint: "拖曳至邊緣並放開右鍵放置 • 按 Esc 取消",
-      positionSaved: "位置已儲存",
-      hiddenOnTab: "已在目前分頁隱藏{{feature}}"
     }
   },
   about: {
@@ -285,8 +258,7 @@ export const zh_TW: TranslationDict = {
     },
     permissions: {
       storage: "在本機永久儲存自訂設定與功能偏好。",
-      activeTab:
-        "僅在開啟彈出視窗或網站規則時讀取目前分頁網域，以套用依網站排除規則。",
+      activeTab: "僅在開啟彈出視窗或網站規則時讀取目前分頁網域，以套用依網站排除規則。",
       contextMenus: "在右鍵選單中提供快速操作（例如複製純淨連結）。",
       clipboardWrite: "將擷取的色彩代碼與 Markdown 連結複製到剪貼簿。",
       search: "在 超級拖曳 時使用預設搜尋引擎搜尋選取文字。"
@@ -297,8 +269,7 @@ export const zh_TW: TranslationDict = {
     appBarTip: "網站規則 (Shift+點擊在選項頁開啟)",
     openInOptionsTip: "在選項頁開啟網站規則",
     openRulesTip: "設定目前網站規則",
-    optionsDesc:
-      "在符合的網域或萬用字元 (*) 網址上停用 Browse Assist 或特定功能。",
+    optionsDesc: "在符合的網域或萬用字元 (*) 網址上停用 Browse Assist 或特定功能。",
     currentSite: "目前網站",
     pauseAllOnSite: "全部暫停",
     quickExcludeDesc: "點擊下方功能以在此網域上單獨停用：",
@@ -308,9 +279,7 @@ export const zh_TW: TranslationDict = {
     resumeSiteTip: "在 {{host}} 上恢復功能",
     statusPaused: "已暫停",
     statusExcludedCount: "已排除 {{count}} 項",
-    siteOffBadge: "目前網站已停用",
     siteOffTip: "已在 {{host}} 上被網站規則停用，點擊管理。",
-    siteOffQuickHubTip: "已在目前網站被網站規則停用",
     addRuleTitle: "新增規則",
     useCurrentDomain: "使用 {{host}}",
     useCurrentDomainTip: "快速填入目前網站網域 ({{host}})",
@@ -325,8 +294,7 @@ export const zh_TW: TranslationDict = {
     savedRulesTitle: "已儲存規則",
     searchPlaceholder: "依網域或功能名稱搜尋規則...",
     emptyTitle: "尚無網站規則",
-    emptyDesc:
-      "新增網域 (figma.com) 或萬用字元 URL (docs.google.com/spreadsheets/*) 以在特定網頁停用功能。",
+    emptyDesc: "新增網域 (figma.com) 或萬用字元 URL (docs.google.com/spreadsheets/*) 以在特定網頁停用功能。",
     matchesThisTab: "目前分頁",
     editTip: "編輯規則",
     deleteTip: "刪除規則",
@@ -336,21 +304,12 @@ export const zh_TW: TranslationDict = {
     allowRightClick: {
       title: "允許右鍵",
       description: "在限制右鍵的網站上恢復右鍵選單、文字選取與複製功能。",
-      popupDesc: "在目前分頁啟用右鍵選單與複製，不影響其他應用程式。",
-      toastEnabled: "已啟用右鍵",
-      toastDisabled: "已停用右鍵",
-      currentTab: "目前分頁"
+      popupDesc: "在目前分頁啟用右鍵選單與複製，不影響其他應用程式。"
     },
     contextMenuActions: {
       title: "右鍵選單操作",
       description: "自訂右鍵選單操作，用於複製純淨連結或 Markdown 格式。",
       activeCount: "{{count}}/6 已啟用",
-      copyLinkText: "複製連結文字",
-      cleanLinkCopy: "複製純淨連結",
-      markdownLinkCopy: "複製為 Markdown 連結",
-      copyCleanPageUrl: "複製純淨頁面 URL",
-      copyPageMarkdown: "複製頁面為 Markdown",
-      copySelectionQuote: "複製選取內容為引言",
       settings: {
         sectionTitle: "右鍵選單項目",
         sectionDesc: "拖曳以調整順序，或切換在右鍵選單中的可見性。",
@@ -364,14 +323,10 @@ export const zh_TW: TranslationDict = {
         descriptions: {
           copyLinkText: "僅擷取並複製連結的錨文字，不包含 URL。",
           cleanLinkCopy: "複製前自動移除追蹤參數 (utm_*, fbclid, si)。",
-          markdownLinkCopy:
-            "複製格式化 Markdown 超連結，適合 Obsidian、Notion 與 GitHub。",
-          copyCleanPageUrl:
-            "在頁面任意處按右鍵即可複製無追蹤參數的頁面 URL。",
-          copyPageMarkdown:
-            "將目前頁面標題與純淨 URL 複製為 [標題](URL)。",
-          copySelectionQuote:
-            "將反白文字複製為附帶來源連結的 Markdown 引言區塊。"
+          markdownLinkCopy: "複製格式化 Markdown 超連結，適合 Obsidian、Notion 與 GitHub。",
+          copyCleanPageUrl: "在頁面任意處按右鍵即可複製無追蹤參數的頁面 URL。",
+          copyPageMarkdown: "將目前頁面標題與純淨 URL 複製為 [標題](URL)。",
+          copySelectionQuote: "將反白文字複製為附帶來源連結的 Markdown 引言區塊。"
         }
       }
     },
@@ -418,40 +373,9 @@ export const zh_TW: TranslationDict = {
           copy_image_link: "複製圖片連結",
           search_image: "搜尋圖片"
         }
-      },
-      logic: {
-        types: {
-          search: "搜尋",
-          image: "圖片",
-          link: "連結"
-        },
-        dropOpenBackground: "放開以在背景開啟{{type}}",
-        shortOpenBackground: "{{type}} (背景)",
-        dropOpenActive: "放開以在新分頁開啟{{type}}",
-        shortOpenActive: "{{type}} (新分頁)",
-        dropOpenWindow: "放開以在新視窗開啟{{type}}",
-        shortOpenWindow: "{{type}} (新視窗)",
-        dropOpenIncognito: "放開以在無痕視窗開啟{{type}}",
-        shortOpenIncognito: "{{type}} (無痕)",
-        dropCopyLinkText: "放開以複製連結文字",
-        shortCopyLinkText: "複製文字",
-        dropCopyMarkdown: "放開以複製 Markdown",
-        shortCopyMarkdown: "複製 Markdown",
-        dropSearchImage: "放開以搜尋圖片",
-        shortSearchImage: "搜尋圖片",
-        dropCopyText: "放開以複製文字",
-        shortCopyText: "複製文字",
-        dropCopyImageLink: "放開以複製圖片連結",
-        shortCopyImageLink: "複製圖片連結",
-        dropCopyLinkUrl: "放開以複製連結 URL",
-        shortCopyLinkUrl: "複製連結",
-        noAction: "無動作",
-        releaseToCancel: "放開取消",
-        exceededMax: "超出最大距離 (放開取消)"
       }
     },
     quickScroll: {
-      title: "快速捲動按鈕",
       description: "智慧懸浮按鈕，平滑快速跳轉至頁面頂部或底部。",
       settings: {
         buttonPlacement: "按鈕位置",
@@ -473,14 +397,7 @@ export const zh_TW: TranslationDict = {
         hideOnNative: "網頁內建按鈕時隱藏",
         hideOnNativeDesc: "當網頁已提供固定回到頂部按鈕時自動隱藏。",
         holdAutoScroll: "長按平移自動捲動",
-        holdAutoScrollDesc:
-          "在快捷捲動按鈕上長按滑鼠左鍵並上下拖曳，即可帶慣性地連續捲動。"
-      },
-      logic: {
-        scrollToTop: "捲動到頂部",
-        scrollToBottom: "捲動到底部",
-        returnToPrevious: "返回先前的位置",
-        panScrollZone: "平移自動捲動區域"
+        holdAutoScrollDesc: "在快捷捲動按鈕上長按滑鼠左鍵並上下拖曳，即可帶慣性地連續捲動。"
       }
     },
     smoothScroll: {
@@ -498,11 +415,9 @@ export const zh_TW: TranslationDict = {
         ignoreTouchpad: "忽略觸控板",
         ignoreTouchpadDesc: "跳過微小滾輪事件，保留系統觸控板原生慣性。",
         keyboardScroll: "鍵盤平滑捲動",
-        keyboardScrollDesc:
-          "為方向鍵、PageUp/Down 與空白鍵提供平滑插值捲動。",
+        keyboardScrollDesc: "為方向鍵、PageUp/Down 與空白鍵提供平滑插值捲動。",
         aggressiveMode: "強力攔截模式",
-        aggressiveModeDesc:
-          "在所有網站強制啟用平滑捲動。建議停用以保護畫布與 Web 應用（如 Konva、Figma、地圖）。"
+        aggressiveModeDesc: "在所有網站強制啟用平滑捲動。建議停用以保護畫布與 Web 應用（如 Konva、Figma、地圖）。"
       }
     },
     mouseZoom: {
@@ -523,13 +438,9 @@ export const zh_TW: TranslationDict = {
         invertDirectionDesc: "向下滾動放大，向上滾動縮小。",
         showZoomToast: "顯示縮放提示",
         showZoomToastDesc: "在頁面右上角顯示懸浮縮放百分比徽章。"
-      },
-      logic: {
-        pageZoom: "頁面縮放"
       }
     },
     pictureInPicture: {
-      title: "通用子母畫面 (PiP)",
       description: "使用可自訂快捷鍵切換影片懸浮子母畫面視窗。",
       settings: {
         shortTitle: "Picture-in-Picture",
@@ -543,24 +454,11 @@ export const zh_TW: TranslationDict = {
         autoPauseOnExit: "結束子母畫面時自動暫停",
         autoPauseOnExitDesc: "關閉子母畫面視窗時自動暫停影片播放。",
         hoverButton: "影片懸停 PiP 按鈕",
-        hoverButtonDesc:
-          "在播放中的影片內顯示懸浮 PiP 按鈕。部分自訂播放器上可能不穩定。",
+        hoverButtonDesc: "在播放中的影片內顯示懸浮 PiP 按鈕。部分自訂播放器上可能不穩定。",
         buttonPosition: "按鈕位置",
         edgeAlignment: "邊緣與對齊",
         edgeAlignmentDesc: "沿著影片邊緣拖曳或點擊以錨定懸浮 PiP 按鈕。",
         buttonOpacityDesc: "調整未聚焦時懸停按鈕的透明度。"
-      },
-      logic: {
-        watchInPip: "在子母畫面中觀看",
-        exitedPip: "已結束子母畫面",
-        enteredPip: "已進入子母畫面",
-        notSupported: "目前瀏覽器不支援子母畫面",
-        cannotEnter: "無法進入子母畫面",
-        noVideoFound: "頁面上找不到影片"
-      },
-      background: {
-        playing: "子母畫面播放中: {{title}}",
-        untitledVideo: "影片"
       }
     },
     videoWheelControl: {
@@ -574,8 +472,7 @@ export const zh_TW: TranslationDict = {
           extra: "擴充"
         },
         conflictTitle: "偵測到修飾鍵衝突",
-        conflictDesc:
-          "兩個或以上啟用的控制項共用了同一修飾鍵（優先順序：快轉 > 倍速 > 音量），請指定不同按鍵。",
+        conflictDesc: "兩個或以上啟用的控制項共用了同一修飾鍵（優先順序：快轉 > 倍速 > 音量），請指定不同按鍵。",
         modifierKey: "修飾鍵",
         modifierKeyDesc: "按住按鍵 + 在影片上滾動滾輪",
         volumeControl: "音量控制",
@@ -595,8 +492,7 @@ export const zh_TW: TranslationDict = {
         seekControl: "進度快轉控制",
         seekStep: "快轉步長 (秒)",
         numberKeySeek: "數字鍵跳轉進度 (0–9)",
-        numberKeySeekDesc:
-          "觀看任意影片時按 0–9 鍵，可快速跳轉到總時長的 0%–90% 位置。",
+        numberKeySeekDesc: "觀看任意影片時按 0–9 鍵，可快速跳轉到總時長的 0%–90% 位置。",
         frameStepper: "逐格步進",
         frameStepperDesc: "影片暫停時，滾動滾輪可逐格微調 (~1/30 秒)。",
         invertSeek: "反轉快轉滾輪",
@@ -609,19 +505,7 @@ export const zh_TW: TranslationDict = {
         osdOpacityDesc: "調整懸浮 OSD 徽章的透明度。",
         noticeTitle: "相容性與狀態說明",
         noticeBody1: "此功能直接與底層 HTML5 媒體元素 (<video>) 互動。",
-        noticeBody2:
-          "在大型影音網站上，播放器狀態管理員可能會在循環播放、切換畫質或自動連播時重設倍速或靜音狀態。"
-      },
-      logic: {
-        muted: "已靜音",
-        fullscreen: "全螢幕",
-        exitFullscreen: "結束全螢幕",
-        frameCopied: "已複製影格畫面！",
-        captureFailed: "截圖失敗",
-        clipboardDenied: "剪貼簿權限被拒",
-        corsProtected: "受 CORS 保護",
-        frameStep: "影格 {{sign}} ({{time}})",
-        boost: "⚡ {{rate}}x 加速"
+        noticeBody2: "在大型影音網站上，播放器狀態管理員可能會在循環播放、切換畫質或自動連播時重設倍速或靜音狀態。"
       }
     },
     colorPicker: {
@@ -645,21 +529,6 @@ export const zh_TW: TranslationDict = {
         feedbackNotification: "回饋通知",
         feedbackDisabledDesc: "啟用懸浮調色盤時已停用",
         feedbackEnabledDesc: "取色成功後顯示確認提示"
-      },
-      logic: {
-        copiedColor: "已複製色彩",
-        notSupported: "目前頁面或瀏覽器不支援 EyeDropper",
-        pickedAndCopied: "已擷取並複製色彩",
-        picked: "已擷取色彩",
-        couldNotOpen: "無法開啟取色器",
-        permissionRequired: "需要使用者互動或未取得權限",
-        palette: {
-          pickedColor: "已擷取色彩",
-          close: "關閉",
-          copyHex: "複製 HEX",
-          copyRgb: "複製 RGB",
-          copyHsl: "複製 HSL"
-        }
       }
     },
     elementToys: {
@@ -686,8 +555,7 @@ export const zh_TW: TranslationDict = {
         continuousSession: "連續操作模式",
         continuousSessionDesc: "每次操作後保持工具啟用，直到按 Esc 或結束",
         autoUnfreeze: "自動解鎖頁面捲動",
-        autoUnfreezeDesc:
-          "如果移除的元素是鎖定捲動的遮罩層，自動恢復捲動 (overflow: auto)",
+        autoUnfreezeDesc: "如果移除的元素是鎖定捲動的遮罩層，自動恢復捲動 (overflow: auto)",
         showToast: "顯示懸浮提示",
         showToastDesc: "執行操作時在頁面上顯示確認橫幅",
         howToUse: "如何使用 元素工具",
@@ -696,77 +564,27 @@ export const zh_TW: TranslationDict = {
         tipNoShortcutPrefix: "在上方設定快捷鍵或點擊",
         tipNoShortcutSuffix: "在頁面內開啟懸浮 HUD 工具列。",
         tipZapDesc: "點擊任意橫幅、遮罩層或小工具將其從 DOM 中移除。",
-        tipEditDesc:
-          "點擊任意文字即可即時內聯編輯（鍵盤輸入與原網頁完全隔離）。",
-        tipMoveDesc:
-          "拖曳以重新定位元素。可在工具列直接切換 Flow/Free 模式，按 + / - 擴大或縮小選取範圍。",
+        tipEditDesc: "點擊任意文字即可即時內聯編輯（鍵盤輸入與原網頁完全隔離）。",
+        tipMoveDesc: "拖曳以重新定位元素。可在工具列直接切換 Flow/Free 模式，按 + / - 擴大或縮小選取範圍。",
         tipHideDesc: "點擊即可隱藏元素，同時不破壞頁面原有流式版面。",
         tipUndoPrefix: "按",
         tipUndoMiddle: "復原任意操作，或點擊工具列上的",
         tipUndoSettings: "設定",
         tipUndoSuffix: "按鈕設定更多選項。"
-      },
-      toolbar: {
-        title: "元素工具",
-        zap: "移除",
-        zapTip: "移除：點擊從 DOM 中刪除元素",
-        edit: "編輯",
-        editTip: "編輯文字：點擊任意文字即可內聯編輯",
-        move: "移動",
-        moveActiveTip: "移動工具已啟用 (按 +/- 調整父級範圍)",
-        moveTip: "移動：點擊啟用移動模式 (Flow / Free)",
-        moveLabel: "移動 ({{mode}})",
-        flow: "Flow",
-        flowTip: "Flow 模式：在 DOM 版面中重排並推動其他元素",
-        free: "Free",
-        freeTip: "Free 模式：自由變換位置，不改變原有版面",
-        hide: "隱藏",
-        hideTip: "隱藏：點擊軟隱藏元素，不影響頁面排版",
-        undo: "復原",
-        undoTip: "復原上一步操作 (Ctrl+Z)",
-        settings: "設定",
-        settingsTip: "開啟元素工具設定",
-        exit: "離開",
-        exitTip: "離開元素工具 (Esc)"
-      },
-      overlay: {
-        clickToZap: "點擊移除",
-        clickToEdit: "點擊編輯文字",
-        dragBody: "拖曳主體以{{type}} • 拖曳邊角以調整大小",
-        clickToHide: "點擊隱藏"
-      },
-      logic: {
-        zapped: "已移除元素！",
-        hidden: "已隱藏元素",
-        resized: "已調整元素大小",
-        textUpdated: "文字已更新",
-        undone: "操作已復原",
-        undoneDetail: "已復原 {{action}}",
-        closed: "已關閉元素工具",
-        active: "元素工具已啟用",
-        activeDetail: "從頂部工具列選擇工具 • 按 Esc 離開",
-        scope: "範圍: <{{tag}}>",
-        scopeDetail: "層級 +{{depth}} (按 - 縮小)",
-        scrollUnfrozen: "已解鎖頁面捲動",
-        scrollUnfrozenDetail: "已恢復 overflow: auto"
       }
     },
     quickHub: {
-      title: "快捷中心",
       description: "螢幕快捷工具中心，支援角落懸停智慧喚醒。",
       settings: {
         floatingPlacement: "懸浮按鈕位置",
-        floatingPlacementDesc:
-          "沿著螢幕邊緣拖曳或點擊，將 快捷中心 觸發按鈕錨定到任意位置。",
+        floatingPlacementDesc: "沿著螢幕邊緣拖曳或點擊，將 快捷中心 觸發按鈕錨定到任意位置。",
         buttonShapeDesc: "自訂懸浮觸發按鈕的形狀。",
         buttonOpacityDesc: "調整懸浮觸發按鈕的透明度。",
         customizeMenu: "自訂選單",
-        customizeMenuDesc:
-          "拖曳項目以調整 快捷中心 中的順序，或切換隱藏不常用的工具。",
+        customizeMenuDesc: "拖曳項目以調整 快捷中心 中的順序，或切換隱藏不常用的工具。",
         behaviorProximity: "行為與喚醒感應",
         hoverProximity: "靠近角落時顯示",
-        hoverProximityDesc:
-          "僅當游標靠近角落時顯示懸浮按鈕。停用後按鈕將保持 30% 不透明度常駐顯示。",
+        hoverProximityDesc: "僅當游標靠近角落時顯示懸浮按鈕。停用後按鈕將保持 30% 不透明度常駐顯示。",
         keyboardShortcut: "鍵盤快捷鍵",
         globalHotkey: "全域熱鍵 (可選)",
         globalHotkeyDesc: "在目前網頁切換 快捷中心 選單。",
@@ -774,39 +592,17 @@ export const zh_TW: TranslationDict = {
         hiddenInMenu: "{{feature}} 已在彈出選單中隱藏",
         quickScrollTopOnly: "Quick Scroll 已設定為「僅頂部」模式",
         actions: {
-          pipTitle: "在子母畫面中觀看影片",
           pipDesc: "在懸浮子母畫面視窗中觀看影片",
-          colorPickerTitle: "從螢幕擷取色彩",
           colorPickerDesc: "像素放大鏡取色並即時複製 HEX",
-          elementToysTitle: "元素工具",
           elementToysDesc: "檢查、移除、編輯文字或移動頁面元素",
-          scrollTopTitle: "捲動到頂部",
           scrollTopDesc: "平滑跳轉至頁面頂部",
-          scrollBottomTitle: "捲動到底部",
           scrollBottomDesc: "平滑跳轉至頁面底部",
-          resetZoomTitle: "重設頁面縮放",
           resetZoomDesc: "恢復 100% 視口縮放比例",
-          cleanUrlTitle: "複製純淨 URL",
           cleanUrlDesc: "複製移除追蹤參數 (utm_*, fbclid) 後的連結",
-          allowRightClickTitle: "允許右鍵",
           allowRightClickDesc: "在目前分頁切換解除右鍵與複製限制",
-          copyMarkdownTitle: "複製頁面 Markdown",
           copyMarkdownDesc: "以 [標題](URL) 格式複製純淨頁面連結",
-          videoScreenshotTitle: "擷取影片畫面",
           videoScreenshotDesc: "將目前影片的 PNG 截圖複製到剪貼簿"
         }
-      },
-      logic: {
-        noToolsActive: "尚無可用工具，請在 Browse Assist 彈出視窗中啟用功能。",
-        triggerTooltip: "快捷中心 (快捷工具)",
-        triggerAria: "快捷中心",
-        cleanUrlCopied: "已複製純淨 URL",
-        markdownCopied: "已複製頁面 Markdown",
-        noVideoFound: "目前頁面找不到可擷取的影片",
-        siteRulesAdd: "有干擾？新增規則",
-        siteRulesAddTip: "某項功能影響了目前頁面體驗？新增網站規則。",
-        siteRulesActive: "已啟用規則 ({{count}})",
-        siteRulesActiveTip: "檢視或編輯目前網站的規則。"
       }
     },
     imageHoverPreview: {
@@ -830,8 +626,7 @@ export const zh_TW: TranslationDict = {
         animNone: "無",
         behavior: "行為",
         scrollToPin: "滾動固定並縮放/拖曳",
-        scrollToPinDesc:
-          "預覽時滾動滑鼠即可固定面板，隨後可縮放與拖曳平移。點擊面板外、按 Esc 或再次按修飾鍵即可關閉。",
+        scrollToPinDesc: "預覽時滾動滑鼠即可固定面板，隨後可縮放與拖曳平移。點擊面板外、按 Esc 或再次按修飾鍵即可關閉。",
         previewImageLinks: "預覽圖片連結",
         previewImageLinksDesc: "懸停指向圖片檔案的超連結時也顯示圖片預覽。",
         showDimensions: "顯示尺寸徽章",

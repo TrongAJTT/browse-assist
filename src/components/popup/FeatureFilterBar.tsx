@@ -1,4 +1,4 @@
-import { LayoutGrid, List, Search, X } from "lucide-react"
+import { LayoutGrid, List, Search, X } from "~components/icons"
 
 import {
   FEATURE_CATEGORIES,

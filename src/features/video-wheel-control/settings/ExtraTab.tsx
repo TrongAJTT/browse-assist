@@ -1,4 +1,4 @@
-import { Camera, Droplets, Eye } from "lucide-react"
+import { Camera, Droplets, Eye } from "~components/icons"
 import React from "react"
 
 import { OPACITY_DROPDOWN_OPTIONS, SelectDropdown } from "~components/SelectDropdown"

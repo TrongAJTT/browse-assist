@@ -1,4 +1,4 @@
-import { ArrowUpDown, FastForward, Film, Hash } from "lucide-react"
+import { ArrowUpDown, FastForward, Film, Hash } from "~components/icons"
 import React from "react"
 
 import { SelectDropdown } from "~components/SelectDropdown"

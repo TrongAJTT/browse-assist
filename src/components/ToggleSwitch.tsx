@@ -1,4 +1,4 @@
-import { ChevronRight, Keyboard, ShieldOff } from "lucide-react"
+import { ChevronRight, Keyboard, ShieldOff } from "~components/icons"
 import React, { useEffect, useRef, useState } from "react"
 
 import { ShortcutBadge } from "~components/ShortcutBadge"

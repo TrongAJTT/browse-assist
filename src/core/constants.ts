@@ -1,5 +1,5 @@
 import packageJson from "../../package.json"
-import type { TranslationKey } from "./i18n"
+import type { TranslationKey } from "./i18nUi"
 
 export interface DonateOption {
   id: string

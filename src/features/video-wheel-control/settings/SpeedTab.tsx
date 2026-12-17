@@ -1,4 +1,4 @@
-import { ArrowUpDown, Gauge, Maximize2, Zap } from "lucide-react"
+import { ArrowUpDown, Gauge, Maximize2, Zap } from "~components/icons"
 import React from "react"
 
 import { SelectDropdown } from "~components/SelectDropdown"

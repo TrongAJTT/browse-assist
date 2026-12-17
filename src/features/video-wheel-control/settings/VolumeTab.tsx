@@ -1,4 +1,4 @@
-import { ArrowUpDown, MousePointerClick, Volume2 } from "lucide-react"
+import { ArrowUpDown, MousePointerClick, Volume2 } from "~components/icons"
 import React from "react"
 
 import { SelectDropdown } from "~components/SelectDropdown"

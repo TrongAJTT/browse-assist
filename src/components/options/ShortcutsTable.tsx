@@ -1,4 +1,4 @@
-import { ExternalLink } from "lucide-react"
+import { ExternalLink } from "~components/icons"
 
 import { ShortcutBadge } from "~components/ShortcutBadge"
 import { isColorPickerSupported } from "~core/browserDetect"

@@ -1,4 +1,4 @@
-import { AppWindow, Info, Shield, Sliders } from "lucide-react"
+import { AppWindow, Info, Shield, Sliders } from "~components/icons"
 import { useEffect, useState } from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"

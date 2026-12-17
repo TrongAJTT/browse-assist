@@ -7,7 +7,7 @@ import {
   QrCode,
   Settings as SettingsIcon,
   Shield
-} from "lucide-react"
+} from "~components/icons"
 import { useEffect, useRef, useState } from "react"
 
 import { AppIcon } from "~core/assets"

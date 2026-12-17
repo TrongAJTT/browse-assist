@@ -38,6 +38,19 @@ module.exports = {
         varsIgnorePattern: "^_"
       }
     ],
+    "@typescript-eslint/no-restricted-imports": [
+      "error",
+      {
+        paths: [
+          {
+            name: "lucide-react",
+            allowTypeImports: true,
+            message:
+              "Import icons from '~components/icons' so Parcel 2 tree-shakes unused icons."
+          }
+        ]
+      }
+    ],
     "i18next/no-literal-string": [
       "error",
       {

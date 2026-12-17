@@ -1,4 +1,4 @@
-import { Bell, Check, Copy, History, LayoutPanelTop, Palette, Trash2 } from "lucide-react"
+import { Bell, Check, Copy, History, LayoutPanelTop, Palette, Trash2 } from "~components/icons"
 import type React from "react"
 import { useEffect, useState } from "react"
 

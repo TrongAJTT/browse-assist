@@ -8,7 +8,7 @@ import {
   PieChart,
   Search,
   Type
-} from "lucide-react"
+} from "~components/icons"
 import React, { useEffect, useState } from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"
@@ -31,7 +31,7 @@ import {
   type SuperDragConfig
 } from "~core/types"
 import { useI18n } from "~core/useI18n"
-import { t as translate } from "~core/i18n"
+import { t as translate } from "~core/i18nUi"
 import { DirectionalDPadPicker } from "~features/super-drag/DirectionalDPadPicker"
 import type { DragDirection, DragTargetType } from "./types"
 

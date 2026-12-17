@@ -5,7 +5,7 @@ import {
   Info,
   Sliders,
   Volume2
-} from "lucide-react"
+} from "~components/icons"
 import React, { useState } from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"

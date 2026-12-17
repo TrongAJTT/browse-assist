@@ -1,4 +1,4 @@
-import { PictureInPicture2, X } from "lucide-react"
+import { PictureInPicture2, X } from "~components/icons"
 import type React from "react"
 
 import { useI18n } from "~core/useI18n"

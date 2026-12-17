@@ -15,7 +15,7 @@ import {
   Square,
   Zap,
   ZoomIn
-} from "lucide-react"
+} from "~components/icons"
 import type React from "react"
 import { useEffect, useMemo, useState } from "react"
 
@@ -35,7 +35,7 @@ import {
 } from "~components/SortableVisibilityList"
 import { SubSettingsLayout } from "~components/SubSettingsLayout"
 import { isColorPickerSupported } from "~core/browserDetect"
-import { t as translate } from "~core/i18n"
+import { t as translate } from "~core/i18nUi"
 import { openBrowserShortcutsPage } from "~core/shortcutsHelper"
 import {
   DEFAULT_QUICK_HUB_ACTION_ORDER,

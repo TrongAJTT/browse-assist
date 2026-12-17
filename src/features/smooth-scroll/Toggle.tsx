@@ -1,4 +1,4 @@
-import { Scroll } from "lucide-react"
+import { Scroll } from "~components/icons"
 import type React from "react"
 
 import { useStorage } from "@plasmohq/storage/hook"

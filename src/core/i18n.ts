@@ -1,37 +1,43 @@
 import rosetta from "rosetta"
 
 import type { LanguageCode, SupportedLocale } from "~core/types"
-import { de } from "~locales/de"
-import { en, type TranslationDict } from "~locales/en"
-import { es } from "~locales/es"
-import { fr } from "~locales/fr"
-import { ja } from "~locales/ja"
-import { ko } from "~locales/ko"
-import { vi } from "~locales/vi"
-import { zh_CN } from "~locales/zh_CN"
-import { zh_TW } from "~locales/zh_TW"
+import { deRuntime } from "~locales/runtime/de"
+import {
+  enRuntime,
+  type RuntimeTranslationDict
+} from "~locales/runtime/en"
+import { esRuntime } from "~locales/runtime/es"
+import { frRuntime } from "~locales/runtime/fr"
+import { jaRuntime } from "~locales/runtime/ja"
+import { koRuntime } from "~locales/runtime/ko"
+import { viRuntime } from "~locales/runtime/vi"
+import { zh_CNRuntime } from "~locales/runtime/zh_CN"
+import { zh_TWRuntime } from "~locales/runtime/zh_TW"
 
-const LOCALE_TABLES: Record<SupportedLocale, TranslationDict> = {
-  en,
-  vi,
-  de,
-  es,
-  fr,
-  ja,
-  ko,
-  zh_CN,
-  zh_TW
+const RUNTIME_LOCALE_TABLES: Record<SupportedLocale, RuntimeTranslationDict> = {
+  en: enRuntime,
+  vi: viRuntime,
+  de: deRuntime,
+  es: esRuntime,
+  fr: frRuntime,
+  ja: jaRuntime,
+  ko: koRuntime,
+  zh_CN: zh_CNRuntime,
+  zh_TW: zh_TWRuntime
 }
 
-type Paths<T> = T extends string
+export type DotPaths<T> = T extends string
   ? never
   : {
-      [K in keyof T & string]: T[K] extends string ? K : `${K}.${Paths<T[K]>}`
+      [K in keyof T & string]: T[K] extends string
+        ? K
+        : `${K}.${DotPaths<T[K]>}`
     }[keyof T & string]
 
-export type TranslationKey = Paths<TranslationDict>
+export type RuntimeTranslationKey = DotPaths<RuntimeTranslationDict>
+export type TranslationKey = RuntimeTranslationKey
 
-const i18n = rosetta<TranslationDict>(LOCALE_TABLES)
+const i18n = rosetta<RuntimeTranslationDict>(RUNTIME_LOCALE_TABLES)
 i18n.locale("en")
 
 let activeLocale: SupportedLocale = "en"
@@ -69,7 +75,7 @@ export function resolveBrowserLocale(rawLang?: string): SupportedLocale {
 export function resolveLocale(lang: LanguageCode = "auto"): SupportedLocale {
   const candidate: SupportedLocale =
     lang === "auto" ? resolveBrowserLocale() : lang
-  return LOCALE_TABLES[candidate] ? candidate : "en"
+  return RUNTIME_LOCALE_TABLES[candidate] ? candidate : "en"
 }
 
 /**
@@ -90,12 +96,12 @@ export function getCurrentLocale(): SupportedLocale {
 }
 
 /**
- * Translates a dot-notation key for a specific locale without mutating global state,
+ * Translates a runtime dot-notation key for a specific locale without mutating global state,
  * falling back to English if the key is missing.
  */
 export function translateFor(
   locale: SupportedLocale,
-  key: TranslationKey,
+  key: RuntimeTranslationKey,
   params?: Record<string, string | number>
 ): string {
   const translated = i18n.t(key, params, locale)
@@ -108,14 +114,14 @@ export function translateFor(
 }
 
 /**
- * Translates a dot-notation key with optional interpolation parameters,
+ * Translates a runtime dot-notation key with optional interpolation parameters,
  * falling back to the English dictionary if a key is missing.
  */
 export function t(
-  key: TranslationKey,
+  key: RuntimeTranslationKey,
   params?: Record<string, string | number>
 ): string {
   return translateFor(activeLocale, key, params)
 }
 
-export { LOCALE_TABLES }
+export { RUNTIME_LOCALE_TABLES, RUNTIME_LOCALE_TABLES as LOCALE_TABLES }

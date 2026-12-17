@@ -9,7 +9,7 @@ import {
   ShieldOff,
   Trash2,
   X
-} from "lucide-react"
+} from "~components/icons"
 import type React from "react"
 import { useEffect, useMemo, useRef, useState } from "react"
 

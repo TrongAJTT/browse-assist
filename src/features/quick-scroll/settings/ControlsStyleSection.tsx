@@ -6,7 +6,7 @@ import {
   Pill,
   Shapes,
   Square
-} from "lucide-react"
+} from "~components/icons"
 import type React from "react"
 
 import {
