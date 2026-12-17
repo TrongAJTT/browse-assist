@@ -14,9 +14,11 @@ vi.mock("~core/storage", () => ({
   extensionStorage: mockExtensionStorage
 }))
 
+import { DEFAULT_SETTINGS, STORAGE_KEYS } from "~core/types"
 import {
   MENU_ITEMS,
   handleContextMenuClick,
+  initContextMenuActionsBackground,
   updateContextMenus
 } from "../background"
 
@@ -199,6 +201,45 @@ describe("context-menu-actions background", () => {
       linkUrl: "",
       pageUrl: "https://example.com/post?utm_source=x",
       selectionText: "Quoted text"
+    })
+  })
+
+  it("skips menu rebuild when unrelated settings change in storage watch", async () => {
+    let watchHandler:
+      | ((change: { newValue?: unknown }) => void)
+      | undefined
+    mockExtensionStorage.get.mockResolvedValue({
+      ...DEFAULT_SETTINGS,
+      contextMenuActions: true
+    })
+    mockExtensionStorage.watch.mockImplementation(
+      (watchers: Record<string, (change: { newValue?: unknown }) => void>) => {
+        watchHandler = watchers[STORAGE_KEYS.SETTINGS]
+      }
+    )
+
+    await initContextMenuActionsBackground()
+    expect(removeAllMock).toHaveBeenCalledTimes(1)
+
+    // Unrelated change (e.g. toggling smoothScroll): should NOT rebuild context menus
+    watchHandler?.({
+      newValue: {
+        ...DEFAULT_SETTINGS,
+        contextMenuActions: true,
+        smoothScroll: false
+      }
+    })
+    expect(removeAllMock).toHaveBeenCalledTimes(1)
+
+    // Changing contextMenuActionsConfig or language: SHOULD rebuild menus
+    watchHandler?.({
+      newValue: {
+        ...DEFAULT_SETTINGS,
+        contextMenuActions: false
+      }
+    })
+    await vi.waitFor(() => {
+      expect(removeAllMock).toHaveBeenCalledTimes(2)
     })
   })
 })

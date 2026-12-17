@@ -1,7 +1,8 @@
 /**
  * Universal Picture-in-Picture - Background Service Worker Logic
  * Handles global badge indicator ("PiP"), tab title tooltips,
- * chrome.commands routing, and tracking the single active PiP tab.
+ * chrome.commands routing, and tracking the single active PiP tab
+ * with chrome.storage.session persistence across MV3 service worker restarts.
  */
 
 import { t } from "~core/i18n"
@@ -19,7 +20,66 @@ export interface ActivePiPSession {
   title: string
 }
 
+const PIP_SESSION_STORAGE_KEY = "browse_assist_active_pip_session"
+
 let activeSession: ActivePiPSession | null = null
+
+function getSessionStorageArea(): chrome.storage.StorageArea | undefined {
+  if (typeof chrome === "undefined") return undefined
+  return chrome.storage?.session
+}
+
+async function persistActiveSession(
+  session: ActivePiPSession | null
+): Promise<void> {
+  activeSession = session
+  const sessionArea = getSessionStorageArea()
+  if (!sessionArea) return
+
+  try {
+    if (session) {
+      await sessionArea.set({ [PIP_SESSION_STORAGE_KEY]: session })
+    } else {
+      await sessionArea.remove(PIP_SESSION_STORAGE_KEY)
+    }
+  } catch {
+    // Ignore session storage errors in unsupported contexts
+  }
+}
+
+async function resolveActiveSession(): Promise<ActivePiPSession | null> {
+  if (activeSession) return activeSession
+
+  const sessionArea = getSessionStorageArea()
+  if (!sessionArea) return null
+
+  try {
+    const result = await sessionArea.get(PIP_SESSION_STORAGE_KEY)
+    const stored = result?.[PIP_SESSION_STORAGE_KEY] as
+      | ActivePiPSession
+      | undefined
+    if (!stored || typeof stored.tabId !== "number") {
+      return null
+    }
+
+    // Verify the hosting tab still exists after SW wakeup
+    try {
+      const tab = await chrome.tabs.get(stored.tabId)
+      if (tab?.id) {
+        activeSession = stored
+        return stored
+      }
+    } catch {
+      // Tab closed while SW was inactive; fall through to cleanup
+    }
+
+    await persistActiveSession(null)
+    await updateBadge(false)
+    return null
+  } catch {
+    return activeSession
+  }
+}
 
 /**
  * Updates extension action badge for Picture-in-Picture.
@@ -52,10 +112,11 @@ async function updateBadge(isPip: boolean, title?: string): Promise<void> {
  * Focuses the tab currently running Picture-in-Picture.
  */
 export async function focusPiPTab(): Promise<boolean> {
-  if (!activeSession) return false
+  const session = await resolveActiveSession()
+  if (!session) return false
 
   try {
-    const tab = await chrome.tabs.get(activeSession.tabId)
+    const tab = await chrome.tabs.get(session.tabId)
     if (tab && tab.id) {
       if (typeof tab.windowId === "number") {
         await chrome.windows.update(tab.windowId, { focused: true })
@@ -64,7 +125,7 @@ export async function focusPiPTab(): Promise<boolean> {
       return true
     }
   } catch {
-    activeSession = null
+    await persistActiveSession(null)
     await updateBadge(false)
   }
 
@@ -75,11 +136,12 @@ export async function focusPiPTab(): Promise<boolean> {
  * Sends a message to the active PiP tab to exit PiP.
  */
 export async function closeActivePiP(): Promise<void> {
-  if (!activeSession) return
+  const session = await resolveActiveSession()
+  if (!session) return
 
-  await sendToTab(activeSession.tabId, MESSAGE_TYPES.EXIT_PICTURE_IN_PICTURE)
+  await sendToTab(session.tabId, MESSAGE_TYPES.EXIT_PICTURE_IN_PICTURE)
 
-  activeSession = null
+  await persistActiveSession(null)
   await updateBadge(false)
 }
 
@@ -95,36 +157,47 @@ function onMessageListener(
 
   if (msgType === MESSAGE_TYPES.PIP_STATUS_CHANGED) {
     if (message.isPip && sender.tab?.id) {
-      activeSession = {
+      const nextSession: ActivePiPSession = {
         tabId: sender.tab.id,
         title:
           message.title ||
           sender.tab.title ||
           t("features.pictureInPicture.background.untitledVideo")
       }
-      updateBadge(true, activeSession.title).catch(() => {})
-    } else {
-      if (sender.tab?.id && activeSession?.tabId === sender.tab.id) {
-        activeSession = null
-        updateBadge(false).catch(() => {})
-      }
+      persistActiveSession(nextSession)
+        .then(() => updateBadge(true, nextSession.title))
+        .catch(() => {})
+    } else if (sender.tab?.id) {
+      resolveActiveSession()
+        .then((session) => {
+          if (session?.tabId === sender.tab?.id) {
+            return persistActiveSession(null).then(() => updateBadge(false))
+          }
+        })
+        .catch(() => {})
     }
     sendResponse({ ok: true })
     return true
   }
 
   if (msgType === MESSAGE_TYPES.GET_ACTIVE_PIP_SESSION) {
-    sendResponse({ session: activeSession })
+    resolveActiveSession()
+      .then((session) => sendResponse({ session }))
+      .catch(() => sendResponse({ session: activeSession }))
     return true
   }
 
   if (msgType === MESSAGE_TYPES.FOCUS_PIP_TAB) {
-    focusPiPTab().then((success) => sendResponse({ ok: success }))
+    focusPiPTab()
+      .then((success) => sendResponse({ ok: success }))
+      .catch(() => sendResponse({ ok: false }))
     return true
   }
 
   if (msgType === MESSAGE_TYPES.CLOSE_PIP) {
-    closeActivePiP().then(() => sendResponse({ ok: true }))
+    closeActivePiP()
+      .then(() => sendResponse({ ok: true }))
+      .catch(() => sendResponse({ ok: false }))
     return true
   }
 }
@@ -133,10 +206,13 @@ function onMessageListener(
  * Clears PiP session if the hosting tab is closed or reloaded.
  */
 function onTabRemovedListener(tabId: number): void {
-  if (activeSession && activeSession.tabId === tabId) {
-    activeSession = null
-    updateBadge(false).catch(() => {})
-  }
+  resolveActiveSession()
+    .then((session) => {
+      if (session && session.tabId === tabId) {
+        return persistActiveSession(null).then(() => updateBadge(false))
+      }
+    })
+    .catch(() => {})
 }
 
 /**
@@ -152,16 +228,28 @@ function onCommandListener(command: string): void {
  * Initializes the Picture-in-Picture background listeners.
  */
 export async function initPictureInPictureBackground(): Promise<void> {
+  activeSession = null
+
   chrome.runtime.onMessage.addListener(onMessageListener)
   chrome.tabs.onRemoved.addListener(onTabRemovedListener)
   chrome.commands.onCommand.addListener(onCommandListener)
+
+  // Hydrate badge/session if recovering after MV3 service worker restart
+  const recovered = await resolveActiveSession()
+  if (recovered) {
+    await updateBadge(true, recovered.title).catch(() => {})
+  }
 
   // Watch storage: If pictureInPicture is turned off while a video is in PiP, close it immediately
   extensionStorage.watch({
     [STORAGE_KEYS.SETTINGS]: (change) => {
       const newSettings = change.newValue as FeatureSettings | undefined
-      if (newSettings && !newSettings.pictureInPicture && activeSession) {
-        closeActivePiP().catch(() => {})
+      if (newSettings && !newSettings.pictureInPicture) {
+        resolveActiveSession()
+          .then((session) => {
+            if (session) return closeActivePiP()
+          })
+          .catch(() => {})
       } else if (
         newSettings &&
         !newSettings.pictureInPictureConfig?.showBadge

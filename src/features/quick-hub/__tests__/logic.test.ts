@@ -186,6 +186,19 @@ describe("quick-hub content logic", () => {
     )
   })
 
+  it("uses injected context without redundant storage reads or watchers", () => {
+    activate(DEFAULT_QUICK_HUB_CONFIG, {
+      settings: { ...DEFAULT_SETTINGS, quickHub: true },
+      siteRules: []
+    })
+
+    expect(document.getElementById("browse-assist-quick-hub-host")).not.toBeNull()
+    expect(mockGetStoredSettings).not.toHaveBeenCalled()
+    expect(mockGetStoredSiteRules).not.toHaveBeenCalled()
+    expect(mockSubscribeToSettings).not.toHaveBeenCalled()
+    expect(mockSubscribeToSiteRules).not.toHaveBeenCalled()
+  })
+
   it("shows add-rule footer when no site rules apply to current page", async () => {
     activate(DEFAULT_QUICK_HUB_CONFIG)
 

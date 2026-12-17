@@ -84,6 +84,27 @@ export const config: PlasmoCSConfig = {
 
 let latestSettings: FeatureSettings | null = null
 let latestSiteRules: SiteRule[] = DEFAULT_SITE_RULES
+const appliedFeatureSnapshots = new Map<string, string>()
+
+function reconcileFeature(
+  key: string,
+  allowed: boolean,
+  onActivate: () => void,
+  onDeactivate: () => void,
+  fingerprintPayload: unknown = null
+): void {
+  const signature = allowed ? JSON.stringify(fingerprintPayload) : "off"
+  if (appliedFeatureSnapshots.get(key) === signature) {
+    return
+  }
+  appliedFeatureSnapshots.set(key, signature)
+
+  if (allowed) {
+    onActivate()
+  } else {
+    onDeactivate()
+  }
+}
 
 const spaUrlWatcher = createSpaUrlWatcher({
   onUrlChange: () => {
@@ -124,111 +145,115 @@ function applySettings(nextSettings: FeatureSettings): void {
   setLocale(nextSettings?.language ?? "auto")
   // Allow Right Click is managed per-tab on-demand, not auto-activated globally.
 
-  // Context Menu Actions
-  if (
+  reconcileFeature(
+    "contextMenuActions",
     isFeatureAllowed(
       "contextMenuActions",
       Boolean(nextSettings.contextMenuActions)
-    )
-  ) {
-    activateContextMenuActions()
-  } else {
-    deactivateContextMenuActions()
-  }
+    ),
+    () => activateContextMenuActions(),
+    () => deactivateContextMenuActions()
+  )
 
-  // Super Drag
-  if (isFeatureAllowed("superDrag", Boolean(nextSettings.superDrag))) {
-    activateSuperDrag(nextSettings.superDragConfig)
-  } else {
-    deactivateSuperDrag()
-  }
+  reconcileFeature(
+    "superDrag",
+    isFeatureAllowed("superDrag", Boolean(nextSettings.superDrag)),
+    () => activateSuperDrag(nextSettings.superDragConfig),
+    () => deactivateSuperDrag(),
+    nextSettings.superDragConfig
+  )
 
-  // Quick Scroll Buttons
-  if (
+  reconcileFeature(
+    "quickScroll",
     isFeatureAllowed("quickScroll", Boolean(nextSettings.quickScroll)) &&
-    !isFabDismissedOnTab("quickScroll")
-  ) {
-    activateQuickScroll(nextSettings.quickScrollConfig, nextSettings.theme)
-  } else {
-    deactivateQuickScroll()
-  }
+      !isFabDismissedOnTab("quickScroll"),
+    () => activateQuickScroll(nextSettings.quickScrollConfig, nextSettings.theme),
+    () => deactivateQuickScroll(),
+    [nextSettings.quickScrollConfig, nextSettings.theme]
+  )
 
-  // Smooth Scroll
-  if (isFeatureAllowed("smoothScroll", Boolean(nextSettings.smoothScroll))) {
-    activateSmoothScroll(nextSettings.smoothScrollConfig)
-  } else {
-    deactivateSmoothScroll()
-  }
+  reconcileFeature(
+    "smoothScroll",
+    isFeatureAllowed("smoothScroll", Boolean(nextSettings.smoothScroll)),
+    () => activateSmoothScroll(nextSettings.smoothScrollConfig),
+    () => deactivateSmoothScroll(),
+    nextSettings.smoothScrollConfig
+  )
 
-  // Mouse Pin-to-Zoom
-  if (isFeatureAllowed("mouseZoom", Boolean(nextSettings.mouseZoom))) {
-    activateMouseZoom(nextSettings.mouseZoomConfig)
-  } else {
-    deactivateMouseZoom()
-  }
+  reconcileFeature(
+    "mouseZoom",
+    isFeatureAllowed("mouseZoom", Boolean(nextSettings.mouseZoom)),
+    () => activateMouseZoom(nextSettings.mouseZoomConfig),
+    () => deactivateMouseZoom(),
+    nextSettings.mouseZoomConfig
+  )
 
-  // Universal Picture-in-Picture
-  if (
-    isFeatureAllowed("pictureInPicture", Boolean(nextSettings.pictureInPicture))
-  ) {
-    activatePiP(nextSettings.pictureInPictureConfig)
-  } else {
-    deactivatePiP()
-  }
+  reconcileFeature(
+    "pictureInPicture",
+    isFeatureAllowed(
+      "pictureInPicture",
+      Boolean(nextSettings.pictureInPicture)
+    ),
+    () => activatePiP(nextSettings.pictureInPictureConfig),
+    () => deactivatePiP(),
+    nextSettings.pictureInPictureConfig
+  )
 
-  // Video Wheel Control
-  if (
+  reconcileFeature(
+    "videoWheelControl",
     isFeatureAllowed(
       "videoWheelControl",
       Boolean(nextSettings.videoWheelControl)
-    )
-  ) {
-    activateVideoWheelControl(nextSettings.videoWheelControlConfig)
-  } else {
-    deactivateVideoWheelControl()
-  }
+    ),
+    () => activateVideoWheelControl(nextSettings.videoWheelControlConfig),
+    () => deactivateVideoWheelControl(),
+    nextSettings.videoWheelControlConfig
+  )
 
-  // ColorPick Eyedropper (Chromium only)
-  if (
+  reconcileFeature(
+    "colorPicker",
     isColorPickerSupported &&
-    isFeatureAllowed("colorPicker", Boolean(nextSettings.colorPicker))
-  ) {
-    activateColorPicker(nextSettings.colorPickerConfig)
-  } else {
-    deactivateColorPicker()
-  }
+      isFeatureAllowed("colorPicker", Boolean(nextSettings.colorPicker)),
+    () => activateColorPicker(nextSettings.colorPickerConfig),
+    () => deactivateColorPicker(),
+    nextSettings.colorPickerConfig
+  )
 
-  // Element Toys
-  if (isFeatureAllowed("elementToys", Boolean(nextSettings.elementToys))) {
-    activateElementToys(nextSettings.elementToysConfig)
-  } else {
-    deactivateElementToys()
-  }
+  reconcileFeature(
+    "elementToys",
+    isFeatureAllowed("elementToys", Boolean(nextSettings.elementToys)),
+    () => activateElementToys(nextSettings.elementToysConfig),
+    () => deactivateElementToys(),
+    nextSettings.elementToysConfig
+  )
 
-  // Quick Hub
-  if (
+  reconcileFeature(
+    "quickHub",
     isFeatureAllowed("quickHub", Boolean(nextSettings.quickHub)) &&
-    !isFabDismissedOnTab("quickHub")
-  ) {
-    activateQuickHub(nextSettings.quickHubConfig)
-  } else {
-    deactivateQuickHub()
-  }
+      !isFabDismissedOnTab("quickHub"),
+    () =>
+      activateQuickHub(nextSettings.quickHubConfig, {
+        settings: nextSettings,
+        siteRules: latestSiteRules
+      }),
+    () => deactivateQuickHub(),
+    [nextSettings, latestSiteRules]
+  )
 
-  // Image Hover Preview
-  if (
+  reconcileFeature(
+    "imageHoverPreview",
     isFeatureAllowed(
       "imageHoverPreview",
       Boolean(nextSettings.imageHoverPreview)
-    )
-  ) {
-    activateImageHoverPreview(
-      nextSettings.imageHoverPreviewConfig,
-      nextSettings.theme
-    )
-  } else {
-    deactivateImageHoverPreview()
-  }
+    ),
+    () =>
+      activateImageHoverPreview(
+        nextSettings.imageHoverPreviewConfig,
+        nextSettings.theme
+      ),
+    () => deactivateImageHoverPreview(),
+    [nextSettings.imageHoverPreviewConfig, nextSettings.theme]
+  )
 }
 
 /**
@@ -299,7 +324,10 @@ async function init(): Promise<void> {
         }
         if (isFabDismissedOnTab("quickHub") && latestSettings?.quickHub) {
           clearFabDismissedOnTab("quickHub")
-          activateQuickHub(latestSettings.quickHubConfig)
+          activateQuickHub(latestSettings.quickHubConfig, {
+            settings: latestSettings,
+            siteRules: latestSiteRules
+          })
         }
         toggleQuickHubMenu()
         sendResponse({ success: true })

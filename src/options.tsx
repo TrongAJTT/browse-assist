@@ -19,22 +19,43 @@ import {
   type FeatureSettings,
   type SiteRule
 } from "~core/types"
+import { I18nProvider } from "~core/i18nContext"
 import { useI18n } from "~core/useI18n"
 import { useThemeClass } from "~core/useThemeClass"
 
 import "~style.css"
 
+type SettingsSetter = (
+  setter:
+    | ((prev?: FeatureSettings, isHydrated?: boolean) => FeatureSettings)
+    | FeatureSettings
+) => Promise<void>
+
+interface OptionsContentProps {
+  settings: FeatureSettings | undefined
+  setSettings: SettingsSetter
+}
+
 function OptionsPage() {
+  const [settings, setSettings] = useStorage<FeatureSettings>(
+    STORAGE_KEYS.SETTINGS,
+    DEFAULT_SETTINGS
+  )
+
+  return (
+    <I18nProvider language={settings?.language ?? "auto"}>
+      <OptionsContent settings={settings} setSettings={setSettings} />
+    </I18nProvider>
+  )
+}
+
+function OptionsContent({ settings, setSettings }: OptionsContentProps) {
   const { t } = useI18n()
 
   useEffect(() => {
     document.title = t("options.title")
   }, [t])
 
-  const [settings, setSettings] = useStorage<FeatureSettings>(
-    STORAGE_KEYS.SETTINGS,
-    DEFAULT_SETTINGS
-  )
   const [siteRules, setSiteRules] = useStorage<SiteRule[]>(
     STORAGE_KEYS.SITE_RULES,
     DEFAULT_SITE_RULES

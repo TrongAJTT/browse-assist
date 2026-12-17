@@ -35,6 +35,7 @@ import {
   type FeatureSettings,
   type SiteRule
 } from "~core/types"
+import { I18nProvider } from "~core/i18nContext"
 import { useI18n } from "~core/useI18n"
 import { useThemeClass } from "~core/useThemeClass"
 import { ViewModeContext } from "~core/viewModeContext"
@@ -43,7 +44,34 @@ import "~style.css"
 
 const sessionStorage = new Storage({ area: "local" })
 
+type SettingsSetter = (
+  setter:
+    | ((prev?: FeatureSettings, isHydrated?: boolean) => FeatureSettings)
+    | FeatureSettings
+) => Promise<void>
+
+interface IndexPopupContentProps {
+  settings: FeatureSettings | undefined
+  setSettings: SettingsSetter
+}
+
 function IndexPopup() {
+  const [settings, setSettings] = useStorage<FeatureSettings>(
+    STORAGE_KEYS.SETTINGS,
+    DEFAULT_SETTINGS
+  )
+
+  return (
+    <I18nProvider language={settings?.language ?? "auto"}>
+      <IndexPopupContent settings={settings} setSettings={setSettings} />
+    </I18nProvider>
+  )
+}
+
+function IndexPopupContent({
+  settings,
+  setSettings
+}: IndexPopupContentProps) {
   const { t } = useI18n()
 
   useEffect(() => {
@@ -68,10 +96,6 @@ function IndexPopup() {
   >("all")
   const isInitialMount = useRef(true)
 
-  const [settings, setSettings] = useStorage<FeatureSettings>(
-    STORAGE_KEYS.SETTINGS,
-    DEFAULT_SETTINGS
-  )
   const [siteRules, setSiteRules] = useStorage<SiteRule[]>(
     STORAGE_KEYS.SITE_RULES,
     DEFAULT_SITE_RULES

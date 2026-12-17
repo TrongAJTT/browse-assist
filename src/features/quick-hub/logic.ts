@@ -411,47 +411,79 @@ export function updateQuickHubConfig(config?: Partial<QuickHubConfig>): void {
   updateStyles()
 }
 
+export interface QuickHubActivationContext {
+  settings?: FeatureSettings
+  siteRules?: SiteRule[]
+}
+
 /**
  * Activates Quick Hub content script listeners and mounts UI.
+ * Accepts pre-resolved settings & siteRules from the content orchestrator
+ * to avoid duplicate storage hydration and watchers.
  */
-export function activate(config?: QuickHubConfig): void {
+export function activate(
+  config?: QuickHubConfig,
+  context?: QuickHubActivationContext
+): void {
   if (config) {
     currentConfig = { ...currentConfig, ...config }
   }
+  if (context?.settings !== undefined) {
+    cachedSettings = context.settings
+  }
+  if (context?.siteRules !== undefined) {
+    cachedSiteRules = context.siteRules
+  }
 
-  if (isActive || typeof window === "undefined") return
+  if (isActive) {
+    if (context) {
+      updateStyles()
+      if (isMenuOpen) {
+        renderMenuContent()
+      }
+    }
+    return
+  }
+
+  if (typeof window === "undefined") return
   isActive = true
 
-  // Hydrate settings & site rules
-  Promise.all([getStoredSettings(), getStoredSiteRules()])
-    .then(([settings, rules]) => {
-      cachedSettings = settings
-      cachedSiteRules = rules
-      if (settings?.quickHubConfig) {
-        currentConfig = { ...currentConfig, ...settings.quickHubConfig }
+  if (context?.settings !== undefined) {
+    createDOM()
+    updateStyles()
+  } else {
+    // Standalone activation fallback (e.g. unit tests calling activate() directly)
+    Promise.all([getStoredSettings(), getStoredSiteRules()])
+      .then(([settings, rules]) => {
+        if (!isActive) return
+        cachedSettings = settings
+        cachedSiteRules = rules
+        if (settings?.quickHubConfig) {
+          currentConfig = { ...currentConfig, ...settings.quickHubConfig }
+        }
+        createDOM()
+        updateStyles()
+      })
+      .catch(() => {})
+
+    settingsUnsubscribe = subscribeToSettings((newSettings) => {
+      cachedSettings = newSettings
+      if (newSettings.quickHubConfig) {
+        currentConfig = { ...currentConfig, ...newSettings.quickHubConfig }
+        updateStyles()
       }
-      createDOM()
-      updateStyles()
+      if (isMenuOpen) {
+        renderMenuContent()
+      }
     })
-    .catch(() => {})
 
-  settingsUnsubscribe = subscribeToSettings((newSettings) => {
-    cachedSettings = newSettings
-    if (newSettings.quickHubConfig) {
-      currentConfig = { ...currentConfig, ...newSettings.quickHubConfig }
-      updateStyles()
-    }
-    if (isMenuOpen) {
-      renderMenuContent()
-    }
-  })
-
-  siteRulesUnsubscribe = subscribeToSiteRules((newRules) => {
-    cachedSiteRules = newRules
-    if (isMenuOpen) {
-      renderMenuContent()
-    }
-  })
+    siteRulesUnsubscribe = subscribeToSiteRules((newRules) => {
+      cachedSiteRules = newRules
+      if (isMenuOpen) {
+        renderMenuContent()
+      }
+    })
+  }
 
   syncPointerMoveListener()
   window.addEventListener("pointerdown", handleDocumentPointerDown, { capture: true })
