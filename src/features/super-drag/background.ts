@@ -3,33 +3,36 @@
  * Handles tab creation, window splitting, new windows, and search queries.
  */
 
+import { cleanUrl } from "~core/linkUtils"
 import { MESSAGE_TYPES } from "~core/messaging"
 import { extensionStorage } from "~core/storage"
 import {
   DEFAULT_SETTINGS,
   STORAGE_KEYS,
   type FeatureSettings,
-  type SuperDragAction,
-  type SuperDragConfig
+  type SuperDragAction
 } from "~core/types"
-import { cleanUrl } from "~core/linkUtils"
+import { extractUrlFromText } from "./urlDetect"
 
 export interface SuperDragMessage {
-  action?: string
   type?: string
-  text?: string
-  url?: string
-  openInBackground?: boolean
-  // Extended directional payload
+  action?: SuperDragAction
   targetType?: "text" | "link" | "image"
   payload?: string
 }
 
 /**
- * Resolves a target URL from payload or search query.
+ * Resolves a target URL from payload, detected text-as-URL, or search query.
  */
-function resolveUrl(targetType: "text" | "link" | "image", payload: string): string {
+function resolveUrl(
+  targetType: "text" | "link" | "image",
+  payload: string,
+  detectedTextUrl?: string | null
+): string {
   if (targetType === "text") {
+    if (detectedTextUrl) {
+      return cleanUrl(detectedTextUrl)
+    }
     return `https://www.google.com/search?q=${encodeURIComponent(payload)}`
   }
   return cleanUrl(payload)
@@ -84,8 +87,12 @@ async function executeSuperDragAction(
 ): Promise<void> {
   if (action === "none") return
 
+  const detectedTextUrl =
+    targetType === "text" ? extractUrlFromText(rawPayload) : null
+
   if (
     targetType === "text" &&
+    !detectedTextUrl &&
     (action === "open_bg_tab" || action === "open_active_tab") &&
     chrome.search?.query
   ) {
@@ -103,7 +110,7 @@ async function executeSuperDragAction(
     }
   }
 
-  const url = resolveUrl(targetType, rawPayload)
+  const url = resolveUrl(targetType, rawPayload, detectedTextUrl)
 
   switch (action) {
     case "open_bg_tab": {
@@ -129,6 +136,9 @@ async function executeSuperDragAction(
       await handleNewWindow(url, { incognito: true, focused: true })
       break
     case "search_image": {
+      if (!url.startsWith("http://") && !url.startsWith("https://")) {
+        break
+      }
       const lensUrl = `https://lens.google.com/uploadbyurl?url=${encodeURIComponent(url)}`
       let targetIndex: number | undefined
       if (senderTab && typeof senderTab.index === "number") {
@@ -144,65 +154,6 @@ async function executeSuperDragAction(
 }
 
 /**
- * Executes a search query using the browser's default search engine (legacy).
- */
-async function handleSearch(
-  text: string,
-  _config: SuperDragConfig,
-  senderTab?: chrome.tabs.Tab,
-  overrideBackground = true
-): Promise<void> {
-  if (!text) return
-
-  const openInBackground = overrideBackground
-
-  if (chrome.search?.query) {
-    await chrome.search.query({
-      text,
-      disposition: "NEW_TAB"
-    })
-
-    if (openInBackground && senderTab?.id) {
-      try {
-        await chrome.tabs.update(senderTab.id, { active: true })
-      } catch {
-        // Suppress if tab was closed
-      }
-    }
-  } else {
-    const fallbackUrl = `https://www.google.com/search?q=${encodeURIComponent(text)}`
-    chrome.tabs.create({
-      url: fallbackUrl,
-      active: !openInBackground
-    })
-  }
-}
-
-/**
- * Opens a hyperlink in a new tab (legacy).
- */
-async function handleOpenLink(
-  rawUrl: string,
-  _config: SuperDragConfig,
-  senderTab?: chrome.tabs.Tab,
-  overrideBackground = true
-): Promise<void> {
-  if (!rawUrl) return
-  const url = cleanUrl(rawUrl)
-  let targetIndex: number | undefined
-
-  if (senderTab && typeof senderTab.index === "number") {
-    targetIndex = senderTab.index + 1
-  }
-
-  chrome.tabs.create({
-    url,
-    active: !overrideBackground,
-    index: targetIndex
-  })
-}
-
-/**
  * Runtime message listener for Super Drag actions.
  */
 function onMessageListener(
@@ -210,13 +161,7 @@ function onMessageListener(
   sender: chrome.runtime.MessageSender,
   sendResponse: (response?: unknown) => void
 ): boolean | void {
-  const msgType = message?.type || message?.action
-
-  if (
-    msgType !== MESSAGE_TYPES.SUPER_DRAG_SEARCH &&
-    msgType !== MESSAGE_TYPES.SUPER_DRAG_OPEN_LINK &&
-    msgType !== MESSAGE_TYPES.SUPER_DRAG_EXECUTE_ACTION
-  ) {
+  if (message?.type !== MESSAGE_TYPES.SUPER_DRAG_EXECUTE_ACTION) {
     return
   }
 
@@ -229,40 +174,15 @@ function onMessageListener(
         return
       }
 
-      const config: SuperDragConfig =
-        settings?.superDragConfig ?? DEFAULT_SETTINGS.superDragConfig
+      const action = message.action
+      const targetType = message.targetType ?? "text"
+      const payload = message.payload ?? ""
 
-      if (msgType === MESSAGE_TYPES.SUPER_DRAG_EXECUTE_ACTION) {
-        const action = (message as unknown as { action: SuperDragAction }).action
-        const targetType = message.targetType ?? "text"
-        const payload = message.payload ?? ""
-
-        if (action && payload) {
-          await executeSuperDragAction(action, targetType, payload, sender.tab)
-          sendResponse({ success: true })
-        } else {
-          sendResponse({ success: false, error: "Missing action or payload" })
-        }
-      } else if (msgType === MESSAGE_TYPES.SUPER_DRAG_SEARCH && message.text) {
-        if (config.searchSelectedText) {
-          await handleSearch(
-            message.text,
-            config,
-            sender.tab,
-            message.openInBackground
-          )
-        }
+      if (action && payload) {
+        await executeSuperDragAction(action, targetType, payload, sender.tab)
         sendResponse({ success: true })
-      } else if (msgType === MESSAGE_TYPES.SUPER_DRAG_OPEN_LINK && message.url) {
-        if (config.openHyperlinks) {
-          await handleOpenLink(
-            message.url,
-            config,
-            sender.tab,
-            message.openInBackground
-          )
-        }
-        sendResponse({ success: true })
+      } else {
+        sendResponse({ success: false, error: "Missing action or payload" })
       }
     })
     .catch((err) => {

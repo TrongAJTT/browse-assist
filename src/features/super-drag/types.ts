@@ -14,4 +14,6 @@ export interface DragSession {
   type: DragTargetType
   payload: string
   extraText?: string
+  resolvedUrl?: string
+  hadDragOver?: boolean
 }

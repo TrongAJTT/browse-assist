@@ -4,7 +4,6 @@
  * Supports 4 directions (up, down, left, right) configurable per target (text, link, image).
  */
 
-import { extractAnchorText } from "~core/linkUtils"
 import { DEFAULT_SUPER_DRAG_CONFIG, type SuperDragConfig } from "~core/types"
 import { executeSuperDragAction } from "./actions"
 import { MAX_DRAG_DISTANCE, MIN_DRAG_DISTANCE } from "./constants"
@@ -21,6 +20,7 @@ import {
   updateBadgeIndicator,
   updateRadialIndicator
 } from "./indicator"
+import { extractDragTarget, isEditableElement } from "./targetExtractor"
 import type { DragDirection, DragSession } from "./types"
 
 export {
@@ -37,85 +37,33 @@ let isActive = false
 let currentConfig: SuperDragConfig = { ...DEFAULT_SUPER_DRAG_CONFIG }
 let activeSession: DragSession | null = null
 
-/**
- * Checks if target is an editable form element where native drag must not be hijacked.
- */
-function isEditableElement(target: EventTarget | null): boolean {
-  if (!target || !(target instanceof HTMLElement)) return false
-
-  const tagName = target.tagName.toUpperCase()
-  if (tagName === "INPUT" || tagName === "TEXTAREA") return true
-  if (target.isContentEditable) return true
-  if (target.closest("[contenteditable='true']")) return true
-
-  return false
+function cancelActiveSession(): void {
+  activeSession = null
+  hideIndicator(true)
 }
 
 /**
  * Captures drag start coordinates and extracts link, image, or selected text.
  */
 function onDragStart(event: DragEvent): void {
-  if (!isActive) return
+  if (!isActive || event.defaultPrevented) return
 
   if (isEditableElement(event.target)) {
     activeSession = null
     return
   }
 
-  const target = event.target as HTMLElement | null
-
-  // 1. Check if dragging an image element (<img>)
-  if (currentConfig.openImages) {
-    const img =
-      target instanceof HTMLImageElement
-        ? target
-        : target?.querySelector?.("img")
-    const imgSrc = img?.currentSrc || img?.src
-    if (
-      imgSrc &&
-      (imgSrc.startsWith("http://") ||
-        imgSrc.startsWith("https://") ||
-        imgSrc.startsWith("data:") ||
-        imgSrc.startsWith("blob:"))
-    ) {
-      activeSession = {
-        startX: event.clientX,
-        startY: event.clientY,
-        type: "image",
-        payload: imgSrc
-      }
-      return
-    }
-  }
-
-  // 2. Check if dragging a hyperlink (<a>)
-  const anchor = target?.closest?.("a")
-  if (currentConfig.openHyperlinks && anchor && anchor.href) {
-    activeSession = {
-      startX: event.clientX,
-      startY: event.clientY,
-      type: "link",
-      payload: anchor.href,
-      extraText: extractAnchorText(anchor, anchor.href)
-    }
+  const extracted = extractDragTarget(event.target, currentConfig)
+  if (!extracted) {
+    activeSession = null
     return
   }
 
-  // 3. Check if dragging highlighted text
-  if (currentConfig.searchSelectedText) {
-    const selectedText = window.getSelection()?.toString().trim()
-    if (selectedText) {
-      activeSession = {
-        startX: event.clientX,
-        startY: event.clientY,
-        type: "text",
-        payload: selectedText
-      }
-      return
-    }
+  activeSession = {
+    startX: event.clientX,
+    startY: event.clientY,
+    ...extracted
   }
-
-  activeSession = null
 }
 
 /**
@@ -123,6 +71,13 @@ function onDragStart(event: DragEvent): void {
  */
 function onDragOver(event: DragEvent): void {
   if (!isActive || !activeSession) return
+
+  if (isEditableElement(event.target)) {
+    hideIndicator(true)
+    return
+  }
+
+  activeSession.hadDragOver = true
   event.preventDefault()
   if (event.dataTransfer) {
     event.dataTransfer.dropEffect = "copy"
@@ -135,6 +90,9 @@ function onDragOver(event: DragEvent): void {
   const deltaX = event.clientX - activeSession.startX
   const deltaY = event.clientY - activeSession.startY
   const distance = Math.hypot(deltaX, deltaY)
+  const displayTargetType = activeSession.resolvedUrl
+    ? "link"
+    : activeSession.type
 
   if (indicatorStyle === "radial") {
     let activeDirection: DragDirection | null = null
@@ -150,7 +108,7 @@ function onDragOver(event: DragEvent): void {
       activeSession.startX,
       activeSession.startY,
       activeDirection,
-      activeSession.type,
+      displayTargetType,
       currentConfig,
       isExceeded
     )
@@ -164,7 +122,7 @@ function onDragOver(event: DragEvent): void {
         return
       }
 
-      const { label, icon, theme } = getActionDisplay(action, activeSession.type)
+      const { label, icon, theme } = getActionDisplay(action, displayTargetType)
       updateBadgeIndicator(
         event.clientX,
         event.clientY,
@@ -182,6 +140,20 @@ function onDragOver(event: DragEvent): void {
   }
 }
 
+function onDrop(event: DragEvent): void {
+  if (!isActive || !activeSession) return
+  if (isEditableElement(event.target)) {
+    cancelActiveSession()
+  }
+}
+
+function onKeyDown(event: KeyboardEvent): void {
+  if (!isActive || !activeSession) return
+  if (event.key === "Escape") {
+    cancelActiveSession()
+  }
+}
+
 /**
  * Calculates vector distance, determines direction, and dispatches configured action.
  */
@@ -190,8 +162,15 @@ async function onDragEnd(event: DragEvent): Promise<void> {
   hideIndicator(true)
   if (!isActive || !activeSession) return
 
-  const deltaX = event.clientX - activeSession.startX
-  const deltaY = event.clientY - activeSession.startY
+  const session = activeSession
+  activeSession = null
+
+  // Chromium emits (0, 0) or dropEffect === "none" after dragover when drag is cancelled or leaves viewport
+  if (event.clientX === 0 && event.clientY === 0) return
+  if (session.hadDragOver && event.dataTransfer?.dropEffect === "none") return
+
+  const deltaX = event.clientX - session.startX
+  const deltaY = event.clientY - session.startY
   const distance = Math.hypot(deltaX, deltaY)
 
   const indicatorStyle =
@@ -212,13 +191,11 @@ async function onDragEnd(event: DragEvent): Promise<void> {
   if (directionToExecute) {
     const action = getTargetAction(
       currentConfig,
-      activeSession.type,
+      session.type,
       directionToExecute
     )
-    await executeSuperDragAction(activeSession, action)
+    await executeSuperDragAction(session, action)
   }
-
-  activeSession = null
 }
 
 /**
@@ -242,7 +219,9 @@ export function activate(config?: SuperDragConfig): void {
 
   window.addEventListener("dragstart", onDragStart, true)
   window.addEventListener("dragover", onDragOver, true)
+  window.addEventListener("drop", onDrop, true)
   window.addEventListener("dragend", onDragEnd, true)
+  window.addEventListener("keydown", onKeyDown, true)
 }
 
 /**
@@ -254,7 +233,9 @@ export function deactivate(): void {
 
   window.removeEventListener("dragstart", onDragStart, true)
   window.removeEventListener("dragover", onDragOver, true)
+  window.removeEventListener("drop", onDrop, true)
   window.removeEventListener("dragend", onDragEnd, true)
+  window.removeEventListener("keydown", onKeyDown, true)
 
   destroyIndicator()
   activeSession = null
