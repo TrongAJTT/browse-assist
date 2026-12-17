@@ -6,7 +6,7 @@ This document complements [architecture.md](./architecture.md) by detailing the 
 
 ## 1. Event & Lifecycle Orchestration
 
-`src/content.ts` evaluates Per-Site Rules (including SPA URL changes) before activating or deactivating each feature, while `src/core/wheelDispatcher.ts` arbitrates all `wheel` events across `capture` and `bubble` phases.
+`src/content.ts` evaluates Per-Site Rules (including SPA URL changes via `spaUrlWatcher.ts`) and uses `reconcileFeature()` diffing before activating or deactivating each feature (and passes pre-resolved `{ settings, siteRules }` context to Quick Hub), while `src/core/wheelDispatcher.ts` arbitrates all `wheel` events across `capture` and `bubble` phases.
 
 ```mermaid
 flowchart TD
@@ -123,6 +123,6 @@ The remaining features follow a direct single-orchestrator pattern (`logic.ts` +
 | **Super Drag** | `logic.ts`, `background.ts` | Drag text to search / drag links to open background tabs |
 | **Smooth Scrolling** | `logic.ts` | `rAF` scroll interpolation via `wheelDispatcher` (`capture`/`bubble`) |
 | **Mouse Pin-to-Zoom** | `logic.ts` | Modifier + Wheel cursor-centered zoom via `wheelDispatcher` (`50`) |
-| **Universal PiP** | `logic.ts`, `background.ts` | `Alt+P` & hover button Picture-in-Picture detachment |
+| **Universal PiP** | `logic.ts`, `hoverButton.ts`, `background.ts` | `Alt+P` detachment, isolated Shadow DOM hover button, & `chrome.storage.session` tab tracking |
 | **Color Picker** | `logic.ts`, `background.ts`, `colorUtils.ts` | `Alt+Shift+C` EyeDropper API & HEX/RGB/HSL clipboard copy |
-| **Quick Hub** | `logic.ts`, `actions.ts`, `menuView.ts`, `background.ts` | Edge-triggered floating launcher executing toolkit actions |
+| **Quick Hub** | `logic.ts`, `actions.ts`, `menuView.ts`, `background.ts` | Edge-triggered floating launcher consuming resolved `content.ts` context |

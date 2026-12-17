@@ -19,8 +19,9 @@ Browse Assist is a browser extension (Manifest V3) inspired by the "PowerToys fo
 ## 1. Tech Stack Constraints
 
 - **Framework**: [Plasmo Framework](https://docs.plasmo.com/) (Manifest V3).
-- **Language**: TypeScript (Strict mode, avoid loose `any` types, declare clear schemas in `src/core/types.ts`).
+- **Language**: TypeScript (Strict mode, avoid loose `any` types, declare clear schemas in `src/core/types/`).
 - **UI**: React 18 + Tailwind CSS v3. Do not install heavy component libraries (e.g. MUI, AntD, Chakra) to keep extension bundle size minimal.
+- **Icons**: Import all UI icons from `src/components/icons.ts` (`~components/icons`). Never import directly from the top-level `"lucide-react"` barrel (enforced by ESLint `@typescript-eslint/no-restricted-imports`).
 - **Styling**: Tailwind CSS utility classes paired with semantic CSS variable tokens defined in `src/style.css`.
 - **Package Manager**: PNPM. Always use `pnpm` to install and manage dependencies.
 
@@ -36,11 +37,13 @@ When modifying code or refactoring, apply verification steps based on the scope 
    - Must run and pass:
      - `pnpm lint`
      - `pnpm typecheck`
-3. **Large refactor / changes (>= 1,000 lines)**:
-   - Must run and pass all three commands:
+     - `pnpm test` *(when logic, core, storage, i18n, or interactive UI state changes)*
+3. **Large refactor / changes (>= 1,000 lines) OR manifest/build/overlay lifecycle changes**:
+   - Must run and pass:
      - `pnpm lint`
      - `pnpm typecheck`
-     - `pnpm build`
+     - `pnpm test`
+     - `pnpm build` (and `pnpm test:e2e` for MV3 runtime / overlay / cross-context changes)
 
 ---
 
@@ -49,13 +52,20 @@ When modifying code or refactoring, apply verification steps based on the scope 
 ### Project & Feature Structure
 ```text
 src/
-├── components/                  # Shared UI components for popup & options (Switch, Slider, SiteRulesManager, AboutView...)
-├── core/                        # Shared types, storage wrapper, wheelDispatcher, siteRules, i18n, messaging, fab
+├── components/                  # Shared UI components (Switch, Slider, SiteRulesManager, AboutView, icons.ts...)
+├── core/                        # Shared schemas, storage wrapper, wheelDispatcher, siteRules, i18n, messaging, fab
+│   ├── types/                   # Domain-split schemas & defaults (common, features, siteRules, settings)
 │   ├── storage.ts
-│   ├── types.ts
 │   ├── siteRules.ts
+│   ├── i18n.ts                  # Sync runtime i18n for Content Scripts & Background
+│   ├── i18nUi.ts                # Lazy-loaded UI i18n chunk loader for Popup & Options
+│   ├── i18nContext.tsx          # Root <I18nProvider> avoiding per-component storage watchers
 │   └── wheelDispatcher.ts
-├── locales/                     # 9 locale dictionaries (en, vi, de, es, fr, ja, ko, zh_CN, zh_TW)
+├── locales/                     # 9 locale dictionaries split into runtime/ (content/bg) & ui/ (lazy chunks)
+│   ├── runtime/
+│   ├── ui/
+│   ├── en.ts                    # Merged TranslationDict schema source
+│   └── mergeDicts.ts
 ├── features/                    # Modular, domain-driven feature implementations (12 features)
 │   ├── <feature-name>/
 │   │   ├── logic.ts             # DOM listeners, export activate() / deactivate()
@@ -67,13 +77,14 @@ src/
 ├── popup.tsx                    # Main popup UI
 ├── options.tsx                  # Dedicated Options dashboard (modules, shortcuts, site rules, danger zone)
 └── style.css                    # Tailwind CSS entry & CSS variable tokens
+e2e/                             # Playwright MV3 Chromium E2E smoke tests & local HTTP fixtures
 ```
 
 ### Script Isolation & Event Coordination
-- **Content Scripts (`content.ts`)**: **Never** import React components or hooks from UI (`popup.tsx`, `options.tsx`, `Toggle.tsx`). Only import pure logic from `src/features/*/logic.ts` and `src/core/*`.
+- **Content Scripts (`content.ts`)**: **Never** import React components, hooks, `~core/i18nUi`, or `lucide-react` runtime code. Only import pure logic from `src/features/*/logic.ts`, `~core/i18n`, and `src/core/*`.
 - **Wheel & Shortcut Hygiene**: Wheel-consuming features must register via `src/core/wheelDispatcher.ts` (`capture`/`bubble` phase + priority ordering) rather than attaching standalone `window` wheel listeners. Global extension hotkeys must use `chrome.commands` (`manifest.commands` + `background.ts`) instead of hardcoding `keydown` listeners in `content.ts`.
-- **Background Service Worker (`background.ts`)**: No DOM manipulation (`window`, `document`). Only import service worker handlers from `src/features/*/background.ts`.
-- **Popup (`popup.tsx`) & Options (`options.tsx`)**: Import UI components/toggles and `useStorage` to bind persistent state.
+- **Background Service Worker (`background.ts`)**: No DOM manipulation (`window`, `document`). Only import service worker handlers from `src/features/*/background.ts`. Use `chrome.storage.session` when temporary session state (e.g. active PiP tab/window tracking) must survive worker hibernation.
+- **Popup (`popup.tsx`) & Options (`options.tsx`)**: Wrap root views with `<I18nProvider>`, use `useStorage` to bind persistent state, and consume `useI18n()` from `~core/useI18n`.
 
 ### Module Interface Contract
 Every module running in content scripts (`logic.ts`) **must** adhere to this interface:
@@ -86,6 +97,8 @@ This guarantees that when a user turns a feature off in the popup, the content s
 ### Path Alias
 Use `~` as the source root alias:
 - `~core/storage`
+- `~core/types`
+- `~components/icons`
 - `~features/allow-right-click/logic`
 - `~style.css`
 
@@ -104,9 +117,9 @@ The state management follows a strict 2-tier model:
 ### Tier 1: Persistent State — `@plasmohq/storage`
 - Used for all settings that need to persist and synchronize across **Popup ↔ Content Scripts ↔ Background Service Worker**.
 - Default storage key: `"browse_assist_settings"`.
-- All schemas and default values (`DEFAULT_SETTINGS`) must be defined in `src/core/types.ts`.
-- **In React (Popup)**: Use the `useStorage` hook from `@plasmohq/storage/hook`.
-- **In Content Script & Background**: Use the `Storage` instance from `@plasmohq/storage` and listen via `watch()`.
+- All schemas and default values (`DEFAULT_SETTINGS`) must be defined in `src/core/types/`.
+- **In React (Popup / Options)**: Use the `useStorage` hook from `@plasmohq/storage/hook` at root/settings boundaries; share cross-tree state like i18n via React Context (`I18nProvider`) rather than duplicating `useStorage` watchers in leaf components.
+- **In Content Script & Background**: Use the `Storage` instance from `@plasmohq/storage` and listen via `watch()`. For ephemeral Service Worker state across hibernation, use `chrome.storage.session`.
 
 ### Tier 2: Local UI State — React `useState` / `useReducer`
 - Reserved for temporary local UI states only (e.g. active tab, hover states, animation states, toast notifications).

@@ -11,18 +11,24 @@ Every feature in Browse Assist follows a **Feature-First** architecture: complet
 
 ## Workflow Steps
 
-### Step 1: Declare Key and Types
-Open `src/core/types.ts`:
-1. Add the new feature key to the `FeatureKey` union:
-   ```ts
-   export type FeatureKey =
-     | "allowRightClick"
-     | "contextMenuActions"
-     | "superDrag"
-     | "yourNewFeature"; // <--- Add here
-   ```
-2. Update `DEFAULT_SETTINGS` with the default state (`true` or `false`) and any sub-configuration interfaces.
-3. Declare metadata (display title, icon, description, category, default hotkey) in `FEATURE_METADATA`.
+### Step 1: Declare Schemas, Icons, Locales & Catalog Metadata
+1. **`src/core/types/common.ts` & `src/core/types/features.ts` & `src/core/types/settings.ts`** *(barrel re-exported via `~core/types`)*:
+   - Add the new feature key to `FeatureKey` in `src/core/types/common.ts`:
+     ```ts
+     export type FeatureKey =
+       | "allowRightClick"
+       | "contextMenuActions"
+       | "superDrag"
+       | "yourNewFeature"; // <--- Add here
+     ```
+   - Declare sub-configuration interface & defaults in `src/core/types/features.ts`.
+   - Wire the feature enabled flag, sub-config property, and `DEFAULT_FEATURE_LAYOUT_CONFIG` order in `src/core/types/settings.ts`.
+2. **Icons (`src/components/icons.ts`)**:
+   - Export any new Lucide icon via deep import (`export { default as MyIcon } from "lucide-react/icons/my-icon"`). Never import directly from `"lucide-react"`.
+3. **Localized Strings (`src/locales/runtime/*` & `src/locales/ui/*`)**:
+   - Place lightweight keys used by content/background scripts in `src/locales/runtime/<lang>.ts` and Popup/Options copy in `src/locales/ui/<lang>.ts` across all 9 locales with zero key overlap.
+4. **Feature Catalog (`src/core/featureCatalog.tsx`)**:
+   - Register display category, icon from `~components/icons`, accent color class, and `getLocalizedFeatureMeta` entry.
 
 ### Step 2: Create Feature Directory
 Create directory `src/features/<feature-name>/`:
@@ -48,41 +54,38 @@ export function deactivate(): void {
   window.removeEventListener("event", handleEvent, { capture: true });
 }
 ```
-*Note: Always remove all event listeners and injected elements in `deactivate()`.*
+*Rules for Content Scripts:*
+- Always remove all event listeners, timers, and injected overlays in `deactivate()`.
+- If rendering an in-page overlay, initialize via `createShadowHost` (`~core/shadowHost`) and `--ba-*` tokens (`~core/shadowTokens`) rather than inline `attachShadow`.
+- If handling `wheel` events, register via `registerWheelSubscriber` (`~core/wheelDispatcher`) instead of standalone `window.addEventListener("wheel", ...)`.
+- Import translations only from `~core/i18n` (never `~core/i18nUi` or `~components/icons`).
 
 #### Case B: Service Worker Operations (`background.ts`)
 Create `src/features/<feature-name>/background.ts`:
 ```ts
 export function initBackground(): void {
-  // Register context menus, alarms, or chrome.* listeners
+  // Register context menus, chrome.commands, or runtime listeners
 }
 ```
+*Note: Persist ephemeral session tracking across worker hibernation in `chrome.storage.session`.*
 
-### Step 3: Create Toggle Component for Popup
-Create `src/features/<feature-name>/Toggle.tsx`:
-- Use `useStorage` from `@plasmohq/storage/hook` to bind settings.
-- Utilize shared components from `src/components/` (`Card`, `Switch`, `Slider`, `Kbd`).
+### Step 3: Create Toggle & Settings UI Components
+Create `src/features/<feature-name>/Toggle.tsx` (and optional `SettingsView.tsx`):
+- Use `useI18n()` from `~core/useI18n` (provided by root `<I18nProvider>`), semantic Tailwind tokens (`docs/design-system.md`), and shared components from `src/components/` (`ToggleSwitch`, `SubSettingsLayout`, `SettingToggleRow`, `Slider`, `SelectDropdown`).
 
 ### Step 4: Register into Orchestrators
 
 1. **Content Script (`src/content.ts`)**:
-   - Import `activate` and `deactivate`.
-   - Register in the feature dispatch table:
-     ```ts
-     const featureHandlers: Record<FeatureKey, { activate: () => void; deactivate: () => void }> = {
-       // ... existing features
-       yourNewFeature: { activate, deactivate }
-     };
-     ```
-
+   - Import `activate` / `deactivate` and wire into `applySettings()` using `reconcileFeature()` so Per-Site Rules and live setting updates toggle cleanly without full teardown.
 2. **Background (`src/background.ts`)** *(if applicable)*:
-   - Import and invoke `initBackground()` during extension initialization.
+   - Import at top of file and invoke `initBackground()` during extension initialization.
+3. **Popup & Options Views (`src/popup.tsx`, `src/components/popup/PopupViewRouter.tsx`, `src/components/options/FeatureModulesList.tsx`)**:
+   - Render `<YourFeatureToggle />` and wire optional sub-settings routing.
 
-3. **Popup (`src/popup.tsx`)**:
-   - Render `<YourFeatureToggle />` in the appropriate category panel.
-
-### Step 5: Verification
-Apply verification rules based on change scope (refer to `AGENTS.md`):
-- Small change / UI-only: Proceed directly.
-- Under 1,000 lines: Run `pnpm lint` and `pnpm typecheck`.
-- 1,000+ lines: Run `pnpm lint`, `pnpm typecheck`, and `pnpm build`.
+### Step 5: Tests & Verification
+1. Add Vitest unit/integration tests under `src/features/<feature-name>/__tests__/` (covering `logic.ts`, `background.ts`, and interactive `SettingsView.tsx` where applicable).
+2. Run verification commands per `AGENTS.md`:
+   - `pnpm lint`
+   - `pnpm typecheck`
+   - `pnpm test`
+   - `pnpm build` (and `pnpm test:e2e:build` when modifying overlays, cross-context sync, or manifest behavior).

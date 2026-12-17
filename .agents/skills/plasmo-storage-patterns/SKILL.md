@@ -99,3 +99,9 @@ export async function checkFeatureState(key: keyof FeatureSettings): Promise<boo
 
 3. **Storage Change Handler Guard**:
    In `storage.watch`, always check `if (!change.newValue) return;` to avoid handling deletion events unexpectedly.
+
+4. **Share Cross-Tree Subscriptions via React Context**:
+   Avoid calling `useStorage` in dozens of leaf UI components solely to read shared global keys (e.g., `settings.language`). Subscribe once near the root (`popup.tsx`, `options.tsx`) and broadcast through a React Context provider such as `<I18nProvider>` (`src/core/i18nContext.tsx`).
+
+5. **Use `chrome.storage.session` for Ephemeral Service Worker State**:
+   Manifest V3 Service Workers hibernate when idle. Do not keep restart-sensitive runtime state (such as Universal PiP's active `tabId` / `windowId` in `src/features/picture-in-picture/background.ts`) solely in module-level variables; mirror it in `chrome.storage.session` and validate tab existence on wake.

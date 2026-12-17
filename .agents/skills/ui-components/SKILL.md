@@ -77,5 +77,6 @@ Content scripts **never** import React or `src/style.css`. Instead:
 ## 4. Rules for Creating New Components
 
 1. **TypeScript Interface**: Declare explicit Props interfaces with concise JSDoc comments.
-2. **Accessibility & i18n**: Use `t(...)` from `~core/useI18n` for all JSX copy (`i18next/no-literal-string`), semantic HTML, and `aria-label` attributes.
-3. **Popup Frame Constraints**: Popup width is compact (`360px - 400px`) with max height `600px`. Avoid horizontal overflow or heavy external UI dependencies.
+2. **Icons (`~components/icons`)**: Always import icons from `~components/icons` (add new `lucide-react/icons/<kebab-name>` re-exports there if missing). Direct imports from `"lucide-react"` are blocked by ESLint (`@typescript-eslint/no-restricted-imports`) to keep Parcel UI bundles tree-shaken.
+3. **Accessibility & i18n**: Consume `useI18n()` from `~core/useI18n` (backed by root `<I18nProvider>`) for all JSX copy (`i18next/no-literal-string`), semantic HTML, and `aria-label` attributes. Place UI-only copy in `src/locales/ui/*`.
+4. **Popup Frame Constraints**: Popup width is compact (`360px - 400px`) with max height `600px`. Avoid horizontal overflow or heavy external UI dependencies.
