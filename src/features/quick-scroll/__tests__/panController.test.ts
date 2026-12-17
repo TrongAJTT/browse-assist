@@ -34,9 +34,9 @@ function dispatchPointerEvent(
 describe("quick-scroll panController", () => {
   let container: HTMLDivElement
   let overlay: PanOverlayController
-  let scrollByMock: ReturnType<typeof vi.fn>
-  let onPanStartMock: ReturnType<typeof vi.fn>
-  let onPanEndMock: ReturnType<typeof vi.fn>
+  let scrollByMock: ReturnType<typeof vi.fn<(dx: number, dy: number) => void>>
+  let onPanStartMock: ReturnType<typeof vi.fn<() => void>>
+  let onPanEndMock: ReturnType<typeof vi.fn<() => void>>
   let enabled = true
   let canStart = true
 
@@ -72,9 +72,9 @@ describe("quick-scroll panController", () => {
       hide: vi.fn(),
       destroy: vi.fn()
     }
-    scrollByMock = vi.fn()
-    onPanStartMock = vi.fn()
-    onPanEndMock = vi.fn()
+    scrollByMock = vi.fn<(dx: number, dy: number) => void>()
+    onPanStartMock = vi.fn<() => void>()
+    onPanEndMock = vi.fn<() => void>()
   })
 
   afterEach(() => {

@@ -8,7 +8,7 @@ import { SMOOTH_SCROLL_PRESETS } from "~core/types"
 import { activate, deactivate, updateSmoothScrollConfig } from "../logic"
 
 describe("smooth-scroll content logic", () => {
-  let scrollToMock: ReturnType<typeof vi.fn>
+  let scrollToMock: ReturnType<typeof vi.spyOn>
   let rafCallback: FrameRequestCallback | null = null
 
   function setPageScrollMetrics({
@@ -42,16 +42,21 @@ describe("smooth-scroll content logic", () => {
     document.body.innerHTML = ""
     setPageScrollMetrics()
 
-    scrollToMock = vi.fn(({ top }: ScrollToOptions) => {
-      if (typeof top === "number") {
-        Object.defineProperty(window, "scrollY", {
-          value: top,
-          configurable: true,
-          writable: true
-        })
-      }
-    })
-    window.scrollTo = scrollToMock
+    scrollToMock = vi
+      .spyOn(window, "scrollTo")
+      .mockImplementation((optionsOrX?: ScrollToOptions | number) => {
+        if (
+          optionsOrX &&
+          typeof optionsOrX === "object" &&
+          typeof optionsOrX.top === "number"
+        ) {
+          Object.defineProperty(window, "scrollY", {
+            value: optionsOrX.top,
+            configurable: true,
+            writable: true
+          })
+        }
+      })
 
     vi.spyOn(window, "requestAnimationFrame").mockImplementation((cb) => {
       rafCallback = cb

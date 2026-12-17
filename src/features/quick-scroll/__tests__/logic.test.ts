@@ -5,7 +5,7 @@ import { activate, deactivate } from "../logic"
 
 describe("quick-scroll content logic", () => {
   let capturedShadowRoot: ShadowRoot | null = null
-  let scrollToMock: ReturnType<typeof vi.fn>
+  let scrollToMock: ReturnType<typeof vi.spyOn>
 
   function setPageMetrics({
     scrollY = 0,
@@ -46,8 +46,7 @@ describe("quick-scroll content logic", () => {
     capturedShadowRoot = null
     document.body.innerHTML = ""
 
-    scrollToMock = vi.fn()
-    window.scrollTo = scrollToMock
+    scrollToMock = vi.spyOn(window, "scrollTo").mockImplementation(() => {})
 
     const originalAttachShadow = Element.prototype.attachShadow
     vi.spyOn(Element.prototype, "attachShadow").mockImplementation(function (
