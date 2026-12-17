@@ -45,7 +45,7 @@ export function StorageDangerZone({ onClearAllData }: StorageDangerZoneProps) {
 
   return (
     <>
-      <section className="mt-10 p-6 rounded-2xl bg-status-danger-subtle/30 border border-status-danger-border">
+      <section className="mt-10 p-6 rounded-2xl bg-status-danger-subtle border border-status-danger-border">
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2">
@@ -62,7 +62,7 @@ export function StorageDangerZone({ onClearAllData }: StorageDangerZoneProps) {
             <button
               type="button"
               onClick={() => setShowConfirmModal(true)}
-              className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-status-danger bg-status-danger-subtle hover:bg-status-danger-subtle/80 active:bg-status-danger-subtle border border-status-danger-border hover:border-status-danger rounded-xl transition-all shadow-sm">
+              className="flex items-center gap-2 px-4 py-2.5 text-xs font-semibold text-status-danger bg-status-danger-subtle hover:opacity-90 active:scale-[0.98] border border-status-danger-border hover:border-status-danger rounded-xl transition-all shadow-sm">
               <Trash2 className="w-3.5 h-3.5 text-status-danger" />
               <span>{t("options.storage.clearAll")}</span>
             </button>

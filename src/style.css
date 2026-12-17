@@ -24,7 +24,8 @@
   --text-faint: #64748b;          /* slate-500: Micro captions, arrows */
 
   /* Accent & Interactive States */
-  --accent-primary: #6366f1;      /* indigo-500 */
+  --accent-primary-rgb: 99 102 241; /* indigo-500 */
+  --accent-primary: rgb(var(--accent-primary-rgb));
   --accent-hover: #4f46e5;        /* indigo-600 */
   --accent-subtle: rgba(99, 102, 241, 0.15);
   --accent-glow: rgba(99, 102, 241, 0.25);
@@ -72,7 +73,8 @@
   --text-muted: #64748b;                     /* slate-500 */
   --text-faint: #94a3b8;                     /* slate-400 */
 
-  --accent-primary: #4f46e5;                 /* indigo-600 */
+  --accent-primary-rgb: 79 70 229;           /* indigo-600 */
+  --accent-primary: rgb(var(--accent-primary-rgb));
   --accent-hover: #4338ca;                   /* indigo-700 */
   --accent-subtle: rgba(79, 70, 229, 0.1);
   --accent-glow: rgba(79, 70, 229, 0.2);

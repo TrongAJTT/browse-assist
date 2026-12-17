@@ -89,7 +89,7 @@ export function PopupHeader({
           }}
           className={`relative p-1.5 rounded-lg transition-all focus:outline-none ${
             currentView === "site-rules"
-              ? "bg-accent-subtle text-accent ring-1 ring-accent-glow"
+              ? "bg-accent-subtle text-accent"
               : "text-content-muted hover:text-content-primary hover:bg-app-surface active:scale-95"
           }`}>
           <Shield className="w-4 h-4" />
@@ -109,7 +109,7 @@ export function PopupHeader({
           onClick={() => onSelectView("preferences")}
           className={`p-1.5 rounded-lg transition-all focus:outline-none ${
             currentView === "preferences"
-              ? "bg-accent-subtle text-accent ring-1 ring-accent-glow"
+              ? "bg-accent-subtle text-accent"
               : "text-content-muted hover:text-content-primary hover:bg-app-surface active:scale-95"
           }`}>
           <SettingsIcon className="w-4 h-4" />
@@ -122,7 +122,7 @@ export function PopupHeader({
           onClick={() => onSelectView("about")}
           className={`p-1.5 rounded-lg transition-all focus:outline-none ${
             currentView === "about"
-              ? "bg-accent-subtle text-accent ring-1 ring-accent-glow"
+              ? "bg-accent-subtle text-accent"
               : "text-content-muted hover:text-content-primary hover:bg-app-surface active:scale-95"
           }`}>
           <HelpCircle className="w-4 h-4" />

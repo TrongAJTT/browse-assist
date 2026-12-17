@@ -184,7 +184,7 @@ export const ToggleSwitch: React.FC<ToggleSwitchProps> = ({
         title={description}
         className={`relative flex flex-col justify-between p-2.5 rounded-xl border transition-all duration-150 group select-none ${
           isSiteBlocked
-            ? "bg-status-warning-subtle/40 border-status-warning-border opacity-80 hover:opacity-100"
+            ? "bg-status-warning-subtle border-status-warning-border opacity-80 hover:opacity-100"
             : enabled
               ? "bg-app-surface border-border-focus shadow-sm hover:border-accent"
               : "bg-app-surface/40 border-border-subtle hover:border-border-subtle/80 opacity-75 hover:opacity-100"

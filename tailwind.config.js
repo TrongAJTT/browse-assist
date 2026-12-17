@@ -29,7 +29,7 @@ module.exports = {
           faint: "var(--text-faint)"
         },
         accent: {
-          DEFAULT: "var(--accent-primary)",
+          DEFAULT: "rgb(var(--accent-primary-rgb) / <alpha-value>)",
           hover: "var(--accent-hover)",
           subtle: "var(--accent-subtle)",
           glow: "var(--accent-glow)"
